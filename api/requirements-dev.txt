@@ -1,0 +1,3 @@
+# Dependencias para desarrollo y pruebas. No van a la imagen de Docker.
+-r requirements.txt
+pytest>=8.2

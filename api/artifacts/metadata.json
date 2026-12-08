@@ -1,0 +1,99 @@
+{
+  "version": "random_forest-v1",
+  "modelo": "random_forest",
+  "entrenado_en": "2026-11-29",
+  "etiqueta": "enfermedad: 1 = con enfermedad coronaria, 0 = sin enfermedad",
+  "registros": 302,
+  "variables": [
+    "age",
+    "sex",
+    "cp",
+    "trestbps",
+    "chol",
+    "fbs",
+    "thalach",
+    "exang"
+  ],
+  "rangos": {
+    "age": [
+      18,
+      100
+    ],
+    "sex": [
+      0,
+      1
+    ],
+    "cp": [
+      0,
+      3
+    ],
+    "trestbps": [
+      80,
+      250
+    ],
+    "chol": [
+      100,
+      600
+    ],
+    "fbs": [
+      0,
+      1
+    ],
+    "thalach": [
+      60,
+      220
+    ],
+    "exang": [
+      0,
+      1
+    ]
+  },
+  "categorias": {
+    "bajo": "< 0.2",
+    "moderado": "[0.2, 0.5)",
+    "elevado": ">= 0.5",
+    "estado": "provisional"
+  },
+  "umbrales": {
+    "moderado": 0.2,
+    "elevado": 0.5
+  },
+  "validacion_cruzada_media": {
+    "auc": 0.8473,
+    "brier": 0.1583,
+    "sensibilidad_elevado": 0.7345,
+    "sensibilidad_desde_moderado": 0.9309,
+    "especificidad_elevado": 0.8092
+  },
+  "validacion_cruzada_desviacion": {
+    "auc": 0.0024,
+    "brier": 0.0029,
+    "sensibilidad_elevado": 0.0268,
+    "sensibilidad_desde_moderado": 0.0152,
+    "especificidad_elevado": 0.0076
+  },
+  "prueba_20_por_ciento": {
+    "auc": 0.869,
+    "brier": 0.158,
+    "sensibilidad_elevado": 0.6786,
+    "sensibilidad_desde_moderado": 0.9643,
+    "especificidad_elevado": 0.7879
+  },
+  "explicacion": {
+    "metodo": "SHAP TreeExplainer sobre la probabilidad base sin calibrar; aproximada",
+    "calibrador": {
+      "a": -5.870326392658958,
+      "b": 2.9508227241083116
+    }
+  },
+  "limitaciones": [
+    "302 registros de Cleveland (UCI), hospitales de los años 80.",
+    "68 % de los registros son hombres; el rendimiento es menor en hombres y en mayores de 55 años.",
+    "Herramienta educativa y preventiva; no es un diagnóstico."
+  ],
+  "entorno": {
+    "scikit_learn": "1.8.0",
+    "xgboost": "3.2.0",
+    "python": "3.11.9"
+  }
+}

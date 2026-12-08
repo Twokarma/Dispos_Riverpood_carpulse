@@ -1,0 +1,32 @@
+﻿<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Obtener token de Google para pruebas</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; }
+    pre { background: #f4f4f4; padding: 12px; overflow-wrap: anywhere; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>Token de Google para pruebas</h1>
+  <p>Inicia sesión con tu cuenta. El token aparece abajo. Es temporal (dura una hora) y solo sirve para probar la API.</p>
+
+  <!-- Identificador de cliente de Google (no es secreto). -->
+  <div id="g_id_onload"
+       data-client_id="423031377372-af7qno2nbp27d913o48qd8b4buhsrp3u.apps.googleusercontent.com"
+       data-callback="alIniciarSesion"
+       data-auto_prompt="false"></div>
+  <div class="g_id_signin" data-type="standard"></div>
+
+  <h2>Token (ID token)</h2>
+  <pre id="token">Aún no has iniciado sesión.</pre>
+
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script>
+    function alIniciarSesion(respuesta) {
+      document.getElementById('token').textContent = respuesta.credential;
+    }
+  </script>
+</body>
+</html>

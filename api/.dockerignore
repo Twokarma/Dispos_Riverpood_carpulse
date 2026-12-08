@@ -1,0 +1,25 @@
+# Lo que NO debe entrar en la imagen. Menos archivos = build más rápido e imagen más liviana.
+
+# Entornos y cachés locales
+.venv
+venv
+**/__pycache__
+**/*.py[cod]
+.pytest_cache
+
+# Secretos y datos locales: nunca dentro de la imagen
+.env
+.env.*
+!.env.example
+*.db
+
+# Solo para desarrollo
+tests
+scripts
+requirements-dev.txt
+
+# Metadatos de Docker y documentación
+Dockerfile
+.dockerignore
+README.md
+.gitignore

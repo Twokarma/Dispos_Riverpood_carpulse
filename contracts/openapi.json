@@ -1,0 +1,2125 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "CardioPulse API",
+    "description": "\nCardioPulse: estimación educativa del riesgo cardiovascular, con historial, gráficas y reportes para el médico.\n\n**Cómo autenticarse.** Las rutas marcadas con 🔒 requieren el token de Google (ID token) en el botón **Authorize**, sin la palabra `Bearer`.\n\n**Consentimientos.** Sincronización, compartir reportes y Gemini exigen aceptar el consentimiento correspondiente en `/v1/consentimientos`. Sin él, la API responde 403.\n\n**Orden recomendado de prueba.** Ver el README de `api/` (sección *Flujo de prueba*).\n\n**Aviso.** Herramienta educativa y preventiva. No sustituye el diagnóstico de un cardiólogo.\n",
+    "version": "0.4.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Health",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Health Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/model": {
+      "get": {
+        "tags": [
+          "modelo"
+        ],
+        "summary": "Model Info",
+        "operationId": "model_info_v1_model_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Model Info V1 Model Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/predict": {
+      "post": {
+        "tags": [
+          "predicción"
+        ],
+        "summary": "Predict Risk",
+        "operationId": "predict_risk_v1_predict_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatientInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PredictionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/advice": {
+      "post": {
+        "tags": [
+          "consejos"
+        ],
+        "summary": "Advice",
+        "operationId": "advice_v1_advice_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdviceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdviceOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me": {
+      "get": {
+        "tags": [
+          "cuenta"
+        ],
+        "summary": "Me",
+        "operationId": "me_v1_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Me V1 Me Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "cuenta"
+        ],
+        "summary": "Delete Me",
+        "operationId": "delete_me_v1_me_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/sync/push": {
+      "post": {
+        "tags": [
+          "sincronización"
+        ],
+        "summary": "Push",
+        "operationId": "push_v1_sync_push_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncPush"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Push V1 Sync Push Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/sync/pull": {
+      "get": {
+        "tags": [
+          "sincronización"
+        ],
+        "summary": "Pull",
+        "operationId": "pull_v1_sync_pull_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "desde",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Fecha ISO 8601; vacío = todo",
+              "title": "Desde"
+            },
+            "description": "Fecha ISO 8601; vacío = todo"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Pull V1 Sync Pull Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/reportes": {
+      "get": {
+        "tags": [
+          "reportes"
+        ],
+        "summary": "List Active",
+        "operationId": "list_active_v1_reportes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "type": "array",
+                  "title": "Response List Active V1 Reportes Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "reportes"
+        ],
+        "summary": "Create",
+        "operationId": "create_v1_reportes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Create V1 Reportes Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/reportes/{report_id}/accesos": {
+      "get": {
+        "tags": [
+          "reportes"
+        ],
+        "summary": "Accesses",
+        "operationId": "accesses_v1_reportes__report_id__accesos_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Report Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Accesses V1 Reportes  Report Id  Accesos Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/reportes/{report_id}": {
+      "delete": {
+        "tags": [
+          "reportes"
+        ],
+        "summary": "Revoke",
+        "operationId": "revoke_v1_reportes__report_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Report Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/reportes/publico/{token}": {
+      "get": {
+        "tags": [
+          "reportes"
+        ],
+        "summary": "Public Report",
+        "operationId": "public_report_v1_reportes_publico__token__get",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Public Report V1 Reportes Publico  Token  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/consentimientos": {
+      "get": {
+        "tags": [
+          "consentimientos"
+        ],
+        "summary": "Get Status",
+        "operationId": "get_status_v1_consentimientos_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Status V1 Consentimientos Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "consentimientos"
+        ],
+        "summary": "Decide",
+        "operationId": "decide_v1_consentimientos_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Decide V1 Consentimientos Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/export": {
+      "get": {
+        "tags": [
+          "cuenta"
+        ],
+        "summary": "Export",
+        "operationId": "export_v1_export_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Export V1 Export Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/perfiles/{perfil_id}/guia": {
+      "get": {
+        "tags": [
+          "perfiles"
+        ],
+        "summary": "Guia",
+        "operationId": "guia_v1_perfiles__perfil_id__guia_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "perfil_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Perfil Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Guia V1 Perfiles  Perfil Id  Guia Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/perfiles/{perfil_id}/recomendaciones": {
+      "post": {
+        "tags": [
+          "perfiles"
+        ],
+        "summary": "Recomendaciones",
+        "operationId": "recomendaciones_v1_perfiles__perfil_id__recomendaciones_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "perfil_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Perfil Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Recomendaciones V1 Perfiles  Perfil Id  Recomendaciones Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/historial": {
+      "get": {
+        "tags": [
+          "historial"
+        ],
+        "summary": "Get History",
+        "operationId": "get_history_v1_historial_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "perfil_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Perfil Id"
+            }
+          },
+          {
+            "name": "desde",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Desde"
+            }
+          },
+          {
+            "name": "hasta",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Hasta"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  "title": "Response Get History V1 Historial Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/historial/comparar": {
+      "get": {
+        "tags": [
+          "historial"
+        ],
+        "summary": "Compare",
+        "operationId": "compare_v1_historial_comparar_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "a",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "A"
+            }
+          },
+          {
+            "name": "b",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "B"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Compare V1 Historial Comparar Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/graficas/riesgo": {
+      "get": {
+        "tags": [
+          "historial"
+        ],
+        "summary": "Risk",
+        "operationId": "risk_v1_graficas_riesgo_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "perfil_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Perfil Id"
+            }
+          },
+          {
+            "name": "desde",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Desde"
+            }
+          },
+          {
+            "name": "hasta",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Hasta"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  "title": "Response Risk V1 Graficas Riesgo Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/graficas/variables": {
+      "get": {
+        "tags": [
+          "historial"
+        ],
+        "summary": "Variables",
+        "operationId": "variables_v1_graficas_variables_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "perfil_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Perfil Id"
+            }
+          },
+          {
+            "name": "variables",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Separadas por coma",
+              "default": "chol,trestbps,thalach",
+              "title": "Variables"
+            },
+            "description": "Separadas por coma"
+          },
+          {
+            "name": "desde",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Desde"
+            }
+          },
+          {
+            "name": "hasta",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Hasta"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Variables V1 Graficas Variables Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/graficas/distribucion": {
+      "get": {
+        "tags": [
+          "historial"
+        ],
+        "summary": "Distribucion",
+        "operationId": "distribucion_v1_graficas_distribucion_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "perfil_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Perfil Id"
+            }
+          },
+          {
+            "name": "desde",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Desde"
+            }
+          },
+          {
+            "name": "hasta",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Hasta"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Distribucion V1 Graficas Distribucion Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/perfiles": {
+      "post": {
+        "tags": [
+          "registros"
+        ],
+        "summary": "Create Perfil",
+        "operationId": "create_perfil_v1_perfiles_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PerfilCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Create Perfil V1 Perfiles Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/consultas": {
+      "post": {
+        "tags": [
+          "registros"
+        ],
+        "summary": "Create Consulta",
+        "operationId": "create_consulta_v1_consultas_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsultaCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Create Consulta V1 Consultas Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/evaluaciones": {
+      "post": {
+        "tags": [
+          "registros"
+        ],
+        "summary": "Create Evaluacion",
+        "operationId": "create_evaluacion_v1_evaluaciones_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvaluacionCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Create Evaluacion V1 Evaluaciones Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AdviceItem": {
+        "properties": {
+          "area": {
+            "type": "string",
+            "title": "Area"
+          },
+          "texto": {
+            "type": "string",
+            "title": "Texto"
+          }
+        },
+        "type": "object",
+        "required": [
+          "area",
+          "texto"
+        ],
+        "title": "AdviceItem"
+      },
+      "AdviceOut": {
+        "properties": {
+          "fuente": {
+            "type": "string",
+            "enum": [
+              "reglas",
+              "gemini"
+            ],
+            "title": "Fuente"
+          },
+          "aviso": {
+            "type": "string",
+            "title": "Aviso"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdviceItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fuente",
+          "aviso",
+          "items"
+        ],
+        "title": "AdviceOut"
+      },
+      "AdviceRequest": {
+        "properties": {
+          "factores": {
+            "items": {
+              "$ref": "#/components/schemas/app__schemas__advice__FactorIn"
+            },
+            "type": "array",
+            "title": "Factores"
+          }
+        },
+        "type": "object",
+        "required": [
+          "factores"
+        ],
+        "title": "AdviceRequest"
+      },
+      "ConsentDecision": {
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "title": "Tipo",
+            "description": "sincronizacion, compartir_reporte o gemini"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version",
+            "description": "Versión del texto que el usuario acepta o rechaza"
+          },
+          "aceptado": {
+            "type": "boolean",
+            "title": "Aceptado"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tipo",
+          "version",
+          "aceptado"
+        ],
+        "title": "ConsentDecision"
+      },
+      "ConsultaCreate": {
+        "properties": {
+          "perfil_id": {
+            "type": "string",
+            "maxLength": 36,
+            "minLength": 36,
+            "title": "Perfil Id"
+          },
+          "fecha": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha"
+          },
+          "profesional": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profesional"
+          },
+          "motivo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo"
+          },
+          "notas": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "perfil_id",
+          "fecha"
+        ],
+        "title": "ConsultaCreate"
+      },
+      "ConsultaIn": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 36,
+            "minLength": 36,
+            "title": "Id"
+          },
+          "perfil_id": {
+            "type": "string",
+            "maxLength": 36,
+            "minLength": 36,
+            "title": "Perfil Id"
+          },
+          "fecha": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha"
+          },
+          "profesional": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profesional"
+          },
+          "motivo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo"
+          },
+          "notas": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notas"
+          },
+          "actualizado_en": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Actualizado En"
+          },
+          "eliminado": {
+            "type": "boolean",
+            "title": "Eliminado",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "perfil_id",
+          "fecha",
+          "actualizado_en"
+        ],
+        "title": "ConsultaIn"
+      },
+      "EvaluacionCreate": {
+        "properties": {
+          "age": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 18.0,
+            "title": "Age",
+            "description": "Edad en años"
+          },
+          "sex": {
+            "type": "integer",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Sex",
+            "description": "1 = hombre, 0 = mujer"
+          },
+          "cp": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": 0.0,
+            "title": "Cp",
+            "description": "Tipo de dolor torácico, 0 a 3"
+          },
+          "trestbps": {
+            "type": "integer",
+            "maximum": 250.0,
+            "minimum": 80.0,
+            "title": "Trestbps",
+            "description": "Presión en reposo, mmHg"
+          },
+          "chol": {
+            "type": "integer",
+            "maximum": 600.0,
+            "minimum": 100.0,
+            "title": "Chol",
+            "description": "Colesterol total, mg/dL"
+          },
+          "fbs": {
+            "type": "integer",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Fbs",
+            "description": "1 = glucosa en ayunas mayor a 120 mg/dL"
+          },
+          "thalach": {
+            "type": "integer",
+            "maximum": 220.0,
+            "minimum": 60.0,
+            "title": "Thalach",
+            "description": "Frecuencia cardíaca máxima, lpm"
+          },
+          "exang": {
+            "type": "integer",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Exang",
+            "description": "1 = angina inducida por ejercicio"
+          },
+          "perfil_id": {
+            "type": "string",
+            "maxLength": 36,
+            "minLength": 36,
+            "title": "Perfil Id"
+          },
+          "consulta_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 36,
+                "minLength": 36
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consulta Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "age",
+          "sex",
+          "cp",
+          "trestbps",
+          "chol",
+          "fbs",
+          "thalach",
+          "exang",
+          "perfil_id"
+        ],
+        "title": "EvaluacionCreate",
+        "description": "Chequeo a evaluar. El servidor calcula la probabilidad y los factores."
+      },
+      "EvaluacionIn": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 36,
+            "minLength": 36,
+            "title": "Id"
+          },
+          "perfil_id": {
+            "type": "string",
+            "maxLength": 36,
+            "minLength": 36,
+            "title": "Perfil Id"
+          },
+          "consulta_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 36,
+                "minLength": 36
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consulta Id"
+          },
+          "creado_en": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Creado En"
+          },
+          "actualizado_en": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Actualizado En"
+          },
+          "eliminado": {
+            "type": "boolean",
+            "title": "Eliminado",
+            "default": false
+          },
+          "edad": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 18.0,
+            "title": "Edad"
+          },
+          "sexo": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "title": "Sexo"
+          },
+          "cp": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": 0.0,
+            "title": "Cp"
+          },
+          "trestbps": {
+            "type": "integer",
+            "maximum": 250.0,
+            "minimum": 80.0,
+            "title": "Trestbps"
+          },
+          "chol": {
+            "type": "integer",
+            "maximum": 600.0,
+            "minimum": 100.0,
+            "title": "Chol"
+          },
+          "fbs": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "title": "Fbs"
+          },
+          "thalach": {
+            "type": "integer",
+            "maximum": 220.0,
+            "minimum": 60.0,
+            "title": "Thalach"
+          },
+          "exang": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "title": "Exang"
+          },
+          "probabilidad": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Probabilidad"
+          },
+          "categoria": {
+            "type": "string",
+            "enum": [
+              "bajo",
+              "moderado",
+              "elevado"
+            ],
+            "title": "Categoria"
+          },
+          "version_modelo": {
+            "type": "string",
+            "maxLength": 50,
+            "title": "Version Modelo"
+          },
+          "factores": {
+            "items": {
+              "$ref": "#/components/schemas/app__schemas__sync__FactorIn"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "Factores"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "perfil_id",
+          "creado_en",
+          "actualizado_en",
+          "edad",
+          "sexo",
+          "cp",
+          "trestbps",
+          "chol",
+          "fbs",
+          "thalach",
+          "exang",
+          "probabilidad",
+          "categoria",
+          "version_modelo"
+        ],
+        "title": "EvaluacionIn"
+      },
+      "Factor": {
+        "properties": {
+          "variable": {
+            "type": "string",
+            "title": "Variable"
+          },
+          "etiqueta": {
+            "type": "string",
+            "title": "Etiqueta"
+          },
+          "impacto": {
+            "type": "number",
+            "title": "Impacto"
+          },
+          "direccion": {
+            "type": "string",
+            "enum": [
+              "aumenta",
+              "disminuye"
+            ],
+            "title": "Direccion"
+          }
+        },
+        "type": "object",
+        "required": [
+          "variable",
+          "etiqueta",
+          "impacto",
+          "direccion"
+        ],
+        "title": "Factor",
+        "description": "Cuánto influyó una variable en el resultado."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "PatientInput": {
+        "properties": {
+          "age": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 18.0,
+            "title": "Age",
+            "description": "Edad en años"
+          },
+          "sex": {
+            "type": "integer",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Sex",
+            "description": "1 = hombre, 0 = mujer"
+          },
+          "cp": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": 0.0,
+            "title": "Cp",
+            "description": "Tipo de dolor torácico, 0 a 3"
+          },
+          "trestbps": {
+            "type": "integer",
+            "maximum": 250.0,
+            "minimum": 80.0,
+            "title": "Trestbps",
+            "description": "Presión en reposo, mmHg"
+          },
+          "chol": {
+            "type": "integer",
+            "maximum": 600.0,
+            "minimum": 100.0,
+            "title": "Chol",
+            "description": "Colesterol total, mg/dL"
+          },
+          "fbs": {
+            "type": "integer",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Fbs",
+            "description": "1 = glucosa en ayunas mayor a 120 mg/dL"
+          },
+          "thalach": {
+            "type": "integer",
+            "maximum": 220.0,
+            "minimum": 60.0,
+            "title": "Thalach",
+            "description": "Frecuencia cardíaca máxima, lpm"
+          },
+          "exang": {
+            "type": "integer",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Exang",
+            "description": "1 = angina inducida por ejercicio"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "age",
+          "sex",
+          "cp",
+          "trestbps",
+          "chol",
+          "fbs",
+          "thalach",
+          "exang"
+        ],
+        "title": "PatientInput",
+        "description": "Variables de chequeo rutinario que el usuario ingresa en el formulario."
+      },
+      "PerfilCreate": {
+        "properties": {
+          "alias": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alias"
+          },
+          "fecha_nacimiento": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Nacimiento"
+          },
+          "sexo": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "title": "Sexo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fecha_nacimiento",
+          "sexo"
+        ],
+        "title": "PerfilCreate"
+      },
+      "PerfilIn": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 36,
+            "minLength": 36,
+            "title": "Id"
+          },
+          "alias": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alias"
+          },
+          "fecha_nacimiento": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Nacimiento"
+          },
+          "sexo": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "title": "Sexo"
+          },
+          "actualizado_en": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Actualizado En"
+          },
+          "eliminado": {
+            "type": "boolean",
+            "title": "Eliminado",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "fecha_nacimiento",
+          "sexo",
+          "actualizado_en"
+        ],
+        "title": "PerfilIn"
+      },
+      "PredictionOut": {
+        "properties": {
+          "probability": {
+            "type": "number",
+            "title": "Probability"
+          },
+          "categoria": {
+            "type": "string",
+            "title": "Categoria"
+          },
+          "model_version": {
+            "type": "string",
+            "title": "Model Version"
+          },
+          "factores": {
+            "items": {
+              "$ref": "#/components/schemas/Factor"
+            },
+            "type": "array",
+            "title": "Factores"
+          },
+          "nota_explicacion": {
+            "type": "string",
+            "title": "Nota Explicacion"
+          }
+        },
+        "type": "object",
+        "required": [
+          "probability",
+          "categoria",
+          "model_version",
+          "factores",
+          "nota_explicacion"
+        ],
+        "title": "PredictionOut"
+      },
+      "ReportCreate": {
+        "properties": {
+          "perfil_id": {
+            "type": "string",
+            "maxLength": 36,
+            "minLength": 36,
+            "title": "Perfil Id"
+          },
+          "dias": {
+            "type": "integer",
+            "maximum": 30.0,
+            "minimum": 1.0,
+            "title": "Dias",
+            "default": 7
+          }
+        },
+        "type": "object",
+        "required": [
+          "perfil_id"
+        ],
+        "title": "ReportCreate"
+      },
+      "SyncPush": {
+        "properties": {
+          "perfiles": {
+            "items": {
+              "$ref": "#/components/schemas/PerfilIn"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Perfiles"
+          },
+          "consultas": {
+            "items": {
+              "$ref": "#/components/schemas/ConsultaIn"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Consultas"
+          },
+          "evaluaciones": {
+            "items": {
+              "$ref": "#/components/schemas/EvaluacionIn"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Evaluaciones"
+          }
+        },
+        "type": "object",
+        "title": "SyncPush"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "app__schemas__advice__FactorIn": {
+        "properties": {
+          "variable": {
+            "type": "string",
+            "title": "Variable"
+          },
+          "direccion": {
+            "type": "string",
+            "enum": [
+              "aumenta",
+              "disminuye"
+            ],
+            "title": "Direccion"
+          }
+        },
+        "type": "object",
+        "required": [
+          "variable",
+          "direccion"
+        ],
+        "title": "FactorIn"
+      },
+      "app__schemas__sync__FactorIn": {
+        "properties": {
+          "variable": {
+            "type": "string",
+            "enum": [
+              "age",
+              "sex",
+              "cp",
+              "trestbps",
+              "chol",
+              "fbs",
+              "thalach",
+              "exang"
+            ],
+            "title": "Variable"
+          },
+          "valor_shap": {
+            "type": "number",
+            "title": "Valor Shap"
+          },
+          "direccion": {
+            "type": "string",
+            "enum": [
+              "aumenta",
+              "disminuye"
+            ],
+            "title": "Direccion"
+          },
+          "orden": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Orden"
+          }
+        },
+        "type": "object",
+        "required": [
+          "variable",
+          "valor_shap",
+          "direccion",
+          "orden"
+        ],
+        "title": "FactorIn"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}
