@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../application/controllers/home_controller.dart';
 import '../../application/controllers/sesion_controller.dart';
+//import '../../application/routes/app_routes.dart';
+//import '../../data/services/auth_service.dart';
+
 import '../../core/constants/app_routes.dart';
 import '../../data/datasources/auth_service.dart';
-import '../../core/constants/app_theme.dart';
+import '../theme/app_theme.dart';
 
 /// Menú lateral con la información del usuario y la opción de cambiar de cuenta.
 class MenuUsuario extends StatelessWidget {
@@ -16,8 +19,10 @@ class MenuUsuario extends StatelessWidget {
     final auth = Get.find<AuthService>();
     final home = Get.find<HomeController>();
 
-    return Drawer(
-      backgroundColor: AppColors.carbon,
+    return Theme(
+      data: AppTheme.oscuro(),
+      child: Drawer(
+      backgroundColor: AppColors.negro,
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.horizontal(left: Radius.circular(28))),
       child: SafeArea(
@@ -45,12 +50,12 @@ class MenuUsuario extends StatelessWidget {
               return Row(children: [
                 CircleAvatar(
                   radius: 28,
-                  backgroundColor: AppColors.naranja,
+                  backgroundColor: AppColors.amarillo,
                   backgroundImage: foto != null ? NetworkImage(foto) : null,
                   child: foto == null
                       ? Text(nombre[0].toUpperCase(),
                           style: const TextStyle(
-                              color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800))
+                              color: AppColors.negro, fontSize: 22, fontWeight: FontWeight.w800))
                       : null,
                 ),
                 const SizedBox(width: 14),
@@ -143,7 +148,7 @@ class MenuUsuario extends StatelessWidget {
           ]),
         ),
       ),
-    );
+    ));
   }
 }
 
@@ -169,7 +174,7 @@ class _Acceso extends StatelessWidget {
             border: Border(
                 bottom: BorderSide(color: AppColors.textoClaro.withOpacity(0.12)))),
         child: Row(children: [
-          Icon(icono, color: AppColors.naranja, size: 22),
+          Icon(icono, color: AppColors.amarillo, size: 22),
           const SizedBox(width: 14),
           Expanded(
             child: Text(titulo,
@@ -197,7 +202,7 @@ class _Fila extends StatelessWidget {
           border: Border(
               bottom: BorderSide(color: AppColors.textoClaro.withOpacity(0.12)))),
       child: Row(children: [
-        Icon(icono, color: AppColors.naranja, size: 22),
+        Icon(icono, color: AppColors.amarillo, size: 22),
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../core/constants/app_theme.dart';
+import '../theme/app_theme.dart';
 import 'encabezado.dart';
 
-/// Pantalla oscura con encabezado y un panel salvia redondeado que contiene la lista.
-/// Es la misma estructura que usan Inicio y Gráficas.
+/// Pantalla negra con encabezado y un panel amarillo redondeado que contiene la lista.
+/// Es la misma estructura que usan Gráficas, Cuenta, Reportes y Consulta.
 class PanelPantalla extends StatelessWidget {
   final String titulo;
   final String? subtitulo;
@@ -25,7 +25,7 @@ class PanelPantalla extends StatelessWidget {
   Widget build(BuildContext context) {
     final lista = ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+      padding: const EdgeInsets.fromLTRB(16, 22, 16, 24),
       children: children,
     );
     return Theme(
@@ -33,7 +33,7 @@ class PanelPantalla extends StatelessWidget {
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent),
         child: Scaffold(
-          backgroundColor: AppColors.carbon,
+          backgroundColor: AppColors.negro,
           body: SafeArea(
             bottom: false,
             child: Column(children: [
@@ -42,14 +42,17 @@ class PanelPantalla extends StatelessWidget {
                 child: Container(
                   margin: const EdgeInsets.only(top: 12),
                   decoration: const BoxDecoration(
-                      color: AppColors.salvia,
-                      borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
+                      color: AppColors.panel,
+                      borderRadius: BorderRadius.vertical(top: Radius.circular(36))),
                   child: ClipRRect(
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(36)),
                     child: onRefresh == null
                         ? lista
                         : RefreshIndicator(
-                            color: AppColors.naranja, onRefresh: onRefresh!, child: lista),
+                            color: AppColors.negro,
+                            backgroundColor: AppColors.amarillo,
+                            onRefresh: onRefresh!,
+                            child: lista),
                   ),
                 ),
               ),
@@ -58,9 +61,9 @@ class PanelPantalla extends StatelessWidget {
           bottomNavigationBar: boton == null
               ? null
               : Container(
-                  color: AppColors.carbon,
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                  child: boton,
+                  color: AppColors.negro,
+                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
+                  child: SafeArea(top: false, child: boton!),
                 ),
         ),
       ),
@@ -68,7 +71,7 @@ class PanelPantalla extends StatelessWidget {
   }
 }
 
-/// Tarjeta crema con título, usada dentro de [PanelPantalla].
+/// Tarjeta amarilla clara con título, usada dentro de [PanelPantalla].
 class TarjetaPanel extends StatelessWidget {
   final String titulo;
   final Widget hijo;
@@ -82,17 +85,23 @@ class TarjetaPanel extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(18),
       decoration:
-          BoxDecoration(color: AppColors.cremaClaro, borderRadius: BorderRadius.circular(24)),
+          BoxDecoration(color: AppColors.tarjetaPanel, borderRadius: BorderRadius.circular(28)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           if (icono != null) ...[
-            Icon(icono, color: AppColors.naranja),
+            Container(
+              width: 36,
+              height: 36,
+              decoration:
+                  const BoxDecoration(color: AppColors.negro, shape: BoxShape.circle),
+              child: Icon(icono, color: AppColors.amarillo, size: 19),
+            ),
             const SizedBox(width: 10),
           ],
           Expanded(
             child: Text(titulo,
                 style: const TextStyle(
-                    fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.carbon)),
+                    fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.negro)),
           ),
         ]),
         const SizedBox(height: 14),
@@ -102,12 +111,12 @@ class TarjetaPanel extends StatelessWidget {
   }
 }
 
-/// Texto secundario dentro de las tarjetas crema.
+/// Texto secundario dentro de las tarjetas.
 class NotaPanel extends StatelessWidget {
   final String texto;
   const NotaPanel(this.texto, {super.key});
 
   @override
   Widget build(BuildContext context) => Text(texto,
-      style: TextStyle(fontSize: 12, height: 1.4, color: AppColors.carbon.withOpacity(0.65)));
+      style: TextStyle(fontSize: 12, height: 1.4, color: AppColors.negro.withOpacity(0.65)));
 }

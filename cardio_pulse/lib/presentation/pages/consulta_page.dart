@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../application/controllers/consulta_controller.dart';
 import '../../core/constants/app_theme.dart';
+import '../widgets/campo_combo.dart';
 import '../widgets/panel_pantalla.dart';
 
 /// Preparar la consulta: registrar la visita, ver preguntas para el médico y recomendaciones.
@@ -31,15 +32,19 @@ class ConsultaPage extends GetView<ConsultaController> {
               );
             }),
             const SizedBox(height: 12),
-            TextField(
+            CampoCombo(
               controller: controller.profesional,
-              decoration: AppTheme.campo(label: 'Profesional (opcional)', icono: Icons.person_outline),
+              opciones: ConsultaController.doctores,
+              etiqueta: 'Profesional (opcional)',
+              icono: Icons.person_outline,
             ),
             const SizedBox(height: 10),
-            TextField(
+            CampoCombo(
               controller: controller.motivo,
-              maxLength: 300,
-              decoration: AppTheme.campo(label: 'Motivo (opcional)', icono: Icons.notes),
+              opciones: ConsultaController.motivos,
+              etiqueta: 'Motivo (opcional)',
+              icono: Icons.notes,
+              maxCaracteres: 300,
             ),
             const SizedBox(height: 10),
             TextField(

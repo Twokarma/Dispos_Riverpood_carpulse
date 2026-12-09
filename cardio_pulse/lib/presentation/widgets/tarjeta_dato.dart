@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import '../../core/constants/app_theme.dart';
+import '../theme/app_theme.dart';
 
-/// Dato resumido: icono, valor grande y etiqueta.
+/// Dato resumido: icono en círculo negro, valor grande y etiqueta.
 class TarjetaDato extends StatelessWidget {
   final IconData icono;
   final Color colorIcono;
@@ -12,7 +12,7 @@ class TarjetaDato extends StatelessWidget {
     required this.icono,
     required this.valor,
     required this.etiqueta,
-    this.colorIcono = AppColors.naranja,
+    this.colorIcono = AppColors.amarillo,
   });
 
   @override
@@ -20,19 +20,26 @@ class TarjetaDato extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-          color: AppColors.cremaClaro, borderRadius: BorderRadius.circular(18)),
+          color: AppColors.tarjetaPanel, borderRadius: BorderRadius.circular(24)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(icono, color: colorIcono, size: 22),
-        const SizedBox(height: 8),
+        Container(
+          width: 34,
+          height: 34,
+          decoration: const BoxDecoration(color: AppColors.negro, shape: BoxShape.circle),
+          child: Icon(icono, color: colorIcono, size: 18),
+        ),
+        const SizedBox(height: 12),
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
           child: Text(valor,
               style: const TextStyle(
-                  fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.carbon)),
+                  fontSize: 24, fontWeight: FontWeight.w800, color: AppColors.negro)),
         ),
+        const SizedBox(height: 2),
         Text(etiqueta,
-            style: TextStyle(fontSize: 12, color: AppColors.carbon.withOpacity(0.6))),
+            style: TextStyle(
+                fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.negro.withOpacity(0.6))),
       ]),
     );
   }

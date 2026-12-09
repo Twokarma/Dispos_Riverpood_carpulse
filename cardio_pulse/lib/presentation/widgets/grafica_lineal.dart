@@ -1,6 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
-import '../../core/constants/app_theme.dart';
+import '../theme/app_theme.dart';
 
 class GraficaLineal extends StatelessWidget {
   final List<double> datos; // 0..1
@@ -27,14 +27,14 @@ class _LineaPainter extends CustomPainter {
     const margen = 36.0;
     final w = size.width - margen - 16;
     final h = size.height - 30;
-    final grid = Paint()..color = AppColors.salvia;
+    final grid = Paint()..color = AppColors.negro.withOpacity(0.10);
     final linea = Paint()
-      ..color = AppColors.naranja
+      ..color = AppColors.negro
       ..strokeWidth = 3
       ..strokeJoin = StrokeJoin.round
       ..style = PaintingStyle.stroke;
-    final punto = Paint()..color = AppColors.naranja;
-    final borde = Paint()..color = AppColors.cremaClaro;
+    final punto = Paint()..color = AppColors.amarillo;
+    final borde = Paint()..color = AppColors.negro;
 
     void texto(String t, Offset o, {Color? color, bool negrita = false}) {
       final tp = TextPainter(
@@ -43,7 +43,7 @@ class _LineaPainter extends CustomPainter {
               style: TextStyle(
                   fontSize: 10,
                   fontWeight: negrita ? FontWeight.w800 : FontWeight.normal,
-                  color: color ?? AppColors.carbon.withOpacity(0.55))),
+                  color: color ?? AppColors.negro.withOpacity(0.55))),
           textDirection: TextDirection.ltr)
         ..layout();
       tp.paint(canvas, o);
@@ -68,13 +68,13 @@ class _LineaPainter extends CustomPainter {
     canvas.drawPath(path, linea);
     for (var i = 0; i < pts.length; i++) {
       canvas.drawCircle(pts[i], 8, borde);
-      canvas.drawCircle(pts[i], 6, punto);
+      canvas.drawCircle(pts[i], 5.5, punto);
       texto('$etiqueta ${i + 1}', Offset(pts[i].dx - 12, h + 10));
     }
     // Valor del chequeo más reciente
     texto('${(datos.last * 100).round()}%',
         Offset(pts.last.dx - 12, max(0, pts.last.dy - 26)),
-        color: AppColors.naranja, negrita: true);
+        color: AppColors.negro, negrita: true);
   }
 
   @override

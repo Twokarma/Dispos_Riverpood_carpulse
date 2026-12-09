@@ -16,6 +16,24 @@ class ConsultaController extends GetxController {
   final notas = TextEditingController();
   final guardando = false.obs;
 
+  // Opciones de los combos (cambia los nombres por tus doctores reales)
+  static const doctores = [
+    'Dra. Ana Pérez (Cardiología)',
+    'Dr. Carlos Mamani (Cardiología)',
+    'Dra. Lucía Rojas (Medicina interna)',
+    'Dr. Jorge Quispe (Medicina general)',
+  ];
+
+  static const motivos = [
+    'Control de rutina',
+    'Control de presión arterial',
+    'Dolor o molestia en el pecho',
+    'Palpitaciones',
+    'Falta de aire',
+    'Mareos o desmayo',
+    'Revisión de resultados',
+  ];
+
   // Guía y recomendaciones
   final preguntas = <String>[].obs;
   final avisoGuia = ''.obs;

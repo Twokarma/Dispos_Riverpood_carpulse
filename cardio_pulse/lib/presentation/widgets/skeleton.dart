@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../core/constants/app_theme.dart';
+import '../theme/app_theme.dart';
 
 /// Efecto "shimmer": un brillo que recorre a sus hijos (cajas blancas).
 /// Los colores dependen del tema (oscuro/claro) o se pasan a mano.
@@ -27,8 +27,8 @@ class _ShimmerState extends State<Shimmer> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final oscuro = Theme.of(context).brightness == Brightness.dark;
-    final base = widget.base ?? (oscuro ? AppColors.carbonClaro : AppColors.salviaClaro);
-    final brillo = widget.brillo ?? (oscuro ? const Color(0xFF4A4A43) : AppColors.cremaClaro);
+    final base = widget.base ?? (oscuro ? AppColors.negroClaro : AppColors.grisMedio);
+    final brillo = widget.brillo ?? (oscuro ? const Color(0xFF3A3A3A) : AppColors.tarjeta);
     return AnimatedBuilder(
       animation: _c,
       child: widget.child,
@@ -47,8 +47,8 @@ class _ShimmerState extends State<Shimmer> with SingleTickerProviderStateMixin {
 }
 
 /// Colores del shimmer cuando va sobre el panel color salvia.
-const _baseSalvia = Color(0xFFB4B79C);
-const _brilloSalvia = Color(0xFFD9DBC1);
+const _baseSalvia = Color(0xFFE6DB6B);
+const _brilloSalvia = Color(0xFFFFF7B8);
 
 /// Caja de relleno. Debe ir dentro de un [Shimmer].
 class SkeletonBox extends StatelessWidget {
@@ -120,7 +120,7 @@ class SkeletonTarjeta extends StatelessWidget {
 }
 
 /// Forma del esqueleto según la pantalla que se está abriendo.
-enum SkeletonTipo { lista, formulario, graficas, resultado }
+enum SkeletonTipo { lista, formulario, graficas, resultado, inicio }
 
 /// Pantalla completa de carga (transición entre pantallas).
 /// Inicio y gráficas son oscuras; chequeo y resultado, claras.
@@ -173,6 +173,7 @@ class PantallaSkeleton extends StatelessWidget {
           SkeletonFila(),
         ]);
       case SkeletonTipo.lista:
+      case SkeletonTipo.inicio:
         return const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _encabezado,
           Row(children: [
@@ -193,11 +194,15 @@ class PantallaSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final amarillo = tipo == SkeletonTipo.inicio;
     return Theme(
       data: _oscuro ? AppTheme.oscuro() : AppTheme.claro(),
       child: Scaffold(
+        backgroundColor: amarillo ? AppColors.panel : null,
         body: SafeArea(
           child: Shimmer(
+            base: amarillo ? _baseSalvia : null,
+            brillo: amarillo ? _brilloSalvia : null,
             child: SingleChildScrollView(
               physics: const NeverScrollableScrollPhysics(),
               padding: const EdgeInsets.all(20),
