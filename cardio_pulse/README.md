@@ -1,293 +1,434 @@
-# app_cardibascular (CardioPulse): guía de carpetas y archivos
+# CardioPulse — guía del código
 
-Guía de revisión a fondo del proyecto Flutter **app_cardibascular**, tal como llegó en `app_cardibascular.zip` (versión con **GetX**, tema naranja/carbón/crema). Describe qué hace cada carpeta y cada archivo, cómo se conectan, y al final deja una lista de hallazgos para revisar.
+Aplicación Flutter de **estimación educativa del riesgo cardiovascular**. Permite crear un perfil, registrar chequeos con 8 variables clínicas, ver historial y gráficas, preparar consultas médicas y compartir un reporte con el médico mediante un enlace temporal.
 
-> No reemplaza al `README.md` del proyecto (instalación, configuración y ejecución). Complementa su sección "Estructura del proyecto", que quedó desactualizada: no incluye consulta, cuenta ni reportes, ni los modelos `comparacion_model` y `reporte_model`, ni `panel_pantalla.dart`.
+> Herramienta educativa y preventiva. No sustituye el diagnóstico de un profesional de la salud.
 
----
-
-## 1. Qué es la app
-
-App móvil de seguimiento de riesgo cardiovascular. El usuario inicia sesión con Google, crea un perfil (nombre, fecha de nacimiento, sexo) y registra **chequeos** con 6 datos clínicos. Una API (FastAPI, repositorio aparte en `api/`) calcula la probabilidad de riesgo con un modelo de Machine Learning y devuelve los factores que más influyeron. La app muestra historial, gráficas, consejos, un PDF de registros y enlaces temporales para que un médico vea un reporte.
-
-**Arquitectura:** tres capas dentro de `lib/`:
-
-| Capa | Carpeta | Responsabilidad |
-|---|---|---|
-| Presentación | `presentation/` | Pantallas y widgets. Solo dibujan y reaccionan al estado. |
-| Aplicación | `application/` | Controllers de GetX (estado y lógica de pantalla), rutas y dependencias. |
-| Datos | `data/` + `models/` | Llamadas a la API, inicio de sesión, PDF y modelos de datos. |
+Esta guía explica **qué hace cada carpeta y cada archivo de `lib/`**, cómo se conectan entre sí y cómo fluyen los datos. Está escrita para la versión migrada de **GetX a Riverpod**.
 
 ---
 
-## 2. Mapa rápido
+## Índice
+
+1. [Mapa general](#mapa-general)
+2. [Flujo de datos](#flujo-de-datos)
+3. [Raíz del proyecto](#raíz-del-proyecto)
+4. [`lib/main.dart`](#libmaindart)
+5. [`lib/core/`](#libcore)
+6. [`lib/data/`](#libdata)
+7. [`lib/domain/`](#libdomain)
+8. [`lib/application/`](#libapplication)
+9. [`lib/presentation/`](#libpresentation)
+10. [Cómo agregar una pantalla nueva](#cómo-agregar-una-pantalla-nueva)
+
+---
+
+## Mapa general
 
 ```
-app_cardibascular/
-├── .env                        Configuración local (URL de la API y client ID de Google)
-├── .gitignore                  Ignora build, .dart_tool, .env, etc.
-├── .metadata                   Generado por Flutter
-├── analysis_options.yaml       Reglas de lint (flutter_lints) y carpetas excluidas
-├── pubspec.yaml / pubspec.lock Dependencias
-├── README.md                   README del proyecto
-├── android/ ios/ web/ …        Plataformas nativas
-└── lib/
-    ├── main.dart
-    ├── assets/                 (images/example.jpg y docs/ vacío)
-    ├── models/                 registro, comparación, reporte
-    ├── data/
-    │   ├── services/           auth, api, pdf
-    │   └── repositories/       registro_repository
-    ├── application/
-    │   ├── bindings/           initial_binding
-    │   ├── controllers/        10 controllers + sesión
-    │   └── routes/             app_routes, app_pages
-    └── presentation/
-        ├── theme/              app_theme
-        ├── *.dart              10 pantallas
-        └── widgets/            8 widgets reutilizables
+cardio_pulse/
+├── lib/
+│   ├── main.dart
+│   ├── core/
+│   │   ├── router/      → navegación y avisos globales
+│   │   └── theme/       → colores, tipografía, formato de fechas
+│   ├── data/
+│   │   ├── models/      → clases que representan respuestas de la API
+│   │   ├── services/    → HTTP, Google Sign-In, PDF
+│   │   └── repositories/→ implementación de las llamadas a la API
+│   ├── domain/
+│   │   └── repositories/→ contrato (interfaz) del repositorio
+│   ├── application/
+│   │   ├── providers/   → providers de Riverpod (dependencias y estado de login)
+│   │   └── notifiers/   → estado y lógica de cada pantalla
+│   └── presentation/
+│       ├── screens/     → pantallas completas
+│       └── widgets/     → componentes reutilizables
+├── .env                 → variables de entorno (no subir con credenciales)
+├── .env.example         → plantilla de .env
+├── pubspec.yaml         → dependencias y assets
+└── README.md            → esta guía
 ```
 
----
+La app está organizada en capas. Cada capa depende solo de las de abajo:
 
-## 3. Raíz del proyecto
+```
+presentation  →  application  →  domain  ←  data
+   (UI)          (estado)      (contrato)   (API / Google / PDF)
+```
 
-| Elemento | Qué es / para qué sirve |
-|---|---|
-| `.env` | Dos claves: `API_BASE_URL` y `GOOGLE_SERVER_CLIENT_ID`. Se carga con `flutter_dotenv` en `main.dart`. Está en `.gitignore`. **Ojo:** también está declarado como *asset* en `pubspec.yaml`, así que viaja dentro del APK (ver hallazgo 1). |
-| `.gitignore` | Ignora `build/`, `.dart_tool/`, `.idea/`, `.env`, `.env.*` (permite `.env.example`) y archivos de símbolos. |
-| `.metadata` | Lo genera Flutter para saber con qué versión se creó el proyecto. No se edita. |
-| `.flutter-plugins-dependencies` | Generado por `flutter pub get`. No se versiona. |
-| `analysis_options.yaml` | Activa `flutter_lints` y excluye del análisis `build/`, `android/`, `ios/`, `web/`, `windows/`, `macos/` y `linux/`. |
-| `pubspec.yaml` | Nombre, versión `0.1.0+1`, dependencias y assets (solo `.env`). |
-| `pubspec.lock` | Versiones exactas resueltas. |
-| `app_cardibascular.iml`, `.idea/` | Archivos de IntelliJ/Android Studio. No hacen falta en git. |
-| `README.md` | README original del proyecto. |
-| `build/`, `.dart_tool/`, `.git/` | Salida de compilación (~1 GB), caché del analizador y repositorio. **No deberían ir en un zip de revisión.** |
-
-### Plataformas nativas
-
-| Carpeta | Contenido |
-|---|---|
-| `android/` | Proyecto Gradle (Kotlin DSL). `applicationId` y `namespace`: `com.example.app_cardibascular`. Permiso `INTERNET`, `usesCleartextTraffic="true"` y etiqueta de la app `app_cardibascular`. La compilación release usa la firma **debug**. |
-| `ios/`, `macos/` | Proyectos Xcode generados por Flutter. |
-| `web/` | `index.html`, `manifest.json`, iconos. |
-| `windows/`, `linux/` | Runners de escritorio generados. |
-
-No existe carpeta `test/`: el proyecto no tiene pruebas.
+- **presentation** no llama a la API: lee el estado de los notifiers y dispara acciones.
+- **application** contiene la lógica de cada pantalla. Usa el repositorio a través del contrato de `domain`.
+- **data** implementa el contrato y habla con el servidor.
 
 ---
 
-## 4. `lib/main.dart`
+## Flujo de datos
 
-Punto de entrada.
-1. `WidgetsFlutterBinding.ensureInitialized()`.
-2. Carga `.env` con `dotenv.load`.
-3. Pone la barra de estado transparente con iconos oscuros (las pantallas oscuras lo cambian por su cuenta).
-4. Lanza `GetMaterialApp` con título `CardioPulse`, tema `AppTheme.claro()`, transición `fadeIn` de 350 ms, `InitialBinding`, ruta inicial `/login` y la lista `AppPages.pages`.
+Ejemplo: el usuario toca **Calcular riesgo** en un chequeo nuevo.
 
----
+1. `EvaluacionPage` (presentation) recoge los valores de los campos y llama a `registroProvider.notifier.evaluar(datos)`.
+2. `RegistroNotifier.evaluar` (application) pide el historial a `registroRepositoryProvider`, que devuelve la implementación `RegistroRepositoryImpl`.
+3. `RegistroRepositoryImpl.evaluar` (data) hace `POST /v1/evaluaciones` mediante `ApiService`.
+4. `ApiService` (data) agrega el token de Google en el encabezado `Authorization` con ayuda de `AuthService`.
+5. La respuesta se convierte en `RegistroModel` y el notifier actualiza su `state`.
+6. Riverpod avisa a las pantallas que observan ese estado (`ref.watch`), y `EvaluacionPage` navega a `/resultado`.
 
-## 5. `lib/models/` (datos puros, sin lógica de pantalla)
-
-| Archivo | Clases | Qué hace |
-|---|---|---|
-| `registro_model.dart` | `FactorModel`, `RegistroModel`, `ConsejoModel` | **`FactorModel`**: variable que influyó en el resultado (SHAP), con etiqueta en español, dirección (`aumenta`/`disminuye`) e impacto; trae el diccionario `nombres` de las 8 variables. **`RegistroModel`**: una evaluación (id, fecha, probabilidad 0 a 1, categoría `bajo`/`moderado`/`elevado`, factores y los valores clínicos del chequeo); `porcentaje` redondea la probabilidad. Su `fromJson` acepta la respuesta directa o anidada en `evaluacion`. **`ConsejoModel`**: par área + texto. |
-| `comparacion_model.dart` | `CambioVariable`, `ComparacionModel` | Resultado de comparar dos chequeos: fechas, probabilidades, diferencia en puntos porcentuales y variables que cambiaron (antes/después). |
-| `reporte_model.dart` | `ReporteModel`, `ReporteCreado`, `AccesosReporte` | Enlace de reporte para el médico. `ReporteCreado` incluye el `token`, que solo llega al crearlo. `AccesosReporte` trae cuántas veces y cuándo se abrió. |
+Si la API responde **403**, el notifier pide el consentimiento correspondiente con un diálogo (`mostrarDialogo`), guarda la decisión con `decidirConsentimiento` y reintenta la misma llamada una vez.
 
 ---
 
-## 6. `lib/data/` (acceso a servicios externos)
-
-### `data/services/`
-
-| Archivo | Clase | Qué hace |
-|---|---|---|
-| `auth_service.dart` | `AuthService` (GetxService) | Inicio de sesión con Google (`google_sign_in` v6). Guarda el usuario en `usuario` (observable), guarda `ultimoError`, y entrega el **idToken** con `idToken()` (con `forzar` descarta el caché; dura ~1 h). `logout()` cierra sesión. Necesita `serverClientId`; sin él el idToken llega nulo en Android. |
-| `api_service.dart` | `ApiService` (GetxService) | Cliente HTTP único con **Dio**. `baseUrl` sale de `API_BASE_URL` (por defecto `http://10.0.2.2:8000`, válido solo para el emulador Android). Un interceptor agrega `Authorization: Bearer <idToken>` a cada petición y, ante un **401**, renueva el token y reintenta **una vez**. Expone `get`, `post`, `delete` y `mensaje(e)`, que convierte errores de Dio y el `detail` de FastAPI en texto legible. |
-| `pdf_service.dart` | `PdfService` | Genera el PDF de registros con `pdf`: A4 horizontal, encabezado con nombre/edad/sexo, tabla de chequeos (fecha, riesgo, categoría, presión, colesterol, FC máx., glucosa, angina, dolor torácico), factores del chequeo más reciente y aviso legal. Devuelve los bytes. |
-
-### `data/repositories/registro_repository.dart`
-
-`RegistroRepository` (GetxService) concentra **todas** las llamadas a la API (contrato v0.4.0). Los controllers no usan Dio directamente.
-
-| Grupo | Método | Endpoint |
-|---|---|---|
-| Cuenta y perfil | `pull`, `me`, `borrarCuenta`, `exportar`, `crearPerfil` | `GET /v1/sync/pull`, `GET /v1/me`, `DELETE /v1/me`, `GET /v1/export`, `POST /v1/perfiles` |
-| Consentimientos | `consentimientos`, `decidirConsentimiento` | `GET/POST /v1/consentimientos` |
-| Consultas y chequeos | `crearConsulta`, `evaluar`, `historial` | `POST /v1/consultas`, `POST /v1/evaluaciones`, `GET /v1/historial` |
-| Comparación y gráficas | `comparar`, `variables`, `riesgo`, `distribucion` | `GET /v1/historial/comparar`, `/v1/graficas/variables`, `/riesgo`, `/distribucion` |
-| Guía de consulta | `guia`, `recomendaciones` | `GET /v1/perfiles/{id}/guia`, `POST /v1/perfiles/{id}/recomendaciones` |
-| Consejos | `consejos` | `POST /v1/advice` |
-| Reportes al médico | `crearReporte`, `reportes`, `revocarReporte`, `accesosReporte` | `POST/GET /v1/reportes`, `DELETE /v1/reportes/{id}`, `GET /v1/reportes/{id}/accesos` |
-
-Los métodos de gráficas aceptan un `desde` (se envía en UTC ISO-8601) y son tolerantes con el formato de respuesta (`probabilidad`, `riesgo` o `valor`).
-
----
-
-## 7. `lib/application/` (lógica y navegación)
-
-### `bindings/initial_binding.dart`
-Registra las dependencias globales al arrancar, **en este orden** (importa, porque cada una usa `Get.find` de la anterior): `AuthService`, `ApiService`, `RegistroRepository`, `SesionController` (todas `permanent`) y `HomeController` (`lazyPut` con `fenix`, se recrea si se destruye).
-
-### `routes/`
+## Raíz del proyecto
 
 | Archivo | Qué hace |
 |---|---|
-| `app_routes.dart` | Constantes de ruta: `/login`, `/cargando`, `/perfil`, `/home`, `/evaluacion`, `/resultado`, `/graficas`, `/cuenta`, `/reportes`, `/consulta`. |
-| `app_pages.dart` | Une cada ruta con su página y el binding que crea su controller. Las pantallas que se abren desde otra se envuelven en `ConSkeleton` (muestran un esqueleto ~450 ms al entrar). |
+| `.env` | Variables de entorno cargadas al iniciar: `API_BASE_URL` (dirección de la API) y `GOOGLE_SERVER_CLIENT_ID` (Client ID web de Google). Se incluye como asset en `pubspec.yaml`, así que **no debe tener credenciales reales en un repositorio público**. |
+| `.env.example` | Plantilla con los mismos nombres de variables y valores de ejemplo. |
+| `pubspec.yaml` | Nombre del paquete, versión, dependencias y la lista de assets (`.env`). Se quitaron `get` y `get_storage` en la migración. |
+| `analysis_options.yaml` | Reglas de análisis estático (lints) de Dart/Flutter. |
+| `README.md` | Descripción general del proyecto y pasos para ejecutarlo. |
 
-| Ruta | Página | Controller | Skeleton al entrar |
-|---|---|---|---|
-| `/login` | `LoginPage` | `LoginController` | no |
-| `/cargando` | `CargandoPage` | `CargandoController` | es el skeleton |
-| `/perfil` | `PerfilPage` | `PerfilController` | no |
-| `/home` | `HomePage` | `HomeController` (global) | no (viene de `/cargando`) |
-| `/evaluacion` | `EvaluacionPage` | `EvaluacionController` | formulario |
-| `/resultado` | `ResultadoPage` | `ResultadoController` | resultado |
-| `/graficas` | `GraficasPage` | `GraficasController` | gráficas |
-| `/cuenta` | `CuentaPage` | `CuentaController` | lista |
-| `/reportes` | `ReportesPage` | `ReportesController` | lista |
-| `/consulta` | `ConsultaPage` | `ConsultaController` | formulario |
+---
 
-### `controllers/`
+## `lib/main.dart`
 
-| Archivo | Estado principal | Qué hace |
+Punto de entrada de la aplicación.
+
+- **`main()`**: inicializa Flutter (`WidgetsFlutterBinding.ensureInitialized`), carga `.env` con `dotenv.load`, fija el estilo de la barra de estado (iconos oscuros por defecto) y arranca la app dentro de un `ProviderScope`. El `ProviderScope` es obligatorio para que Riverpod funcione.
+- **`CardioPulseApp`**: `MaterialApp` con:
+  - `theme: AppTheme.claro()`: tema general claro. Las pantallas oscuras (inicio, gráficas, menú) se pintan con `AppTheme.oscuro()` localmente.
+  - `navigatorKey` y `scaffoldMessengerKey` de `app_router.dart`: permiten mostrar diálogos y avisos desde los notifiers, que no tienen `BuildContext`.
+  - `initialRoute: Routes.login` y `onGenerateRoute: generarRuta`: la navegación se resuelve con las rutas de `app_router.dart`.
+
+---
+
+## `lib/core/`
+
+Código transversal que no depende de la lógica de negocio.
+
+### `core/router/app_routes.dart`
+
+Clase `Routes` con las constantes de nombres de ruta (`/login`, `/home`, `/evaluacion`, etc.). Se usa en todas partes para evitar escribir cadenas a mano.
+
+### `core/router/app_router.dart`
+
+Centro de navegación y avisos globales.
+
+- **`navigatorKey`** y **`scaffoldMessengerKey`**: claves globales asignadas en `main.dart`. Permiten acceder al `Navigator` y al `ScaffoldMessenger` aunque no haya un `BuildContext` disponible.
+- **`_paginas`**: mapa de nombre de ruta → constructor de pantalla. Las pantallas de detalle (evaluación, resultado, gráficas, cuenta, reportes, consulta) se envuelven en `ConSkeleton` para mostrar un skeleton mientras cargan.
+- **`generarRuta(RouteSettings)`**: función que `MaterialApp` llama para cada navegación. Construye un `PageRouteBuilder` con transición de desvanecimiento de 350 ms. Devuelve `null` si la ruta no existe.
+- **`avisar(titulo, mensaje)`**: muestra un `SnackBar` flotante usando `scaffoldMessengerKey`. Sustituye a `Get.snackbar`.
+- **`mostrarDialogo<T>(builder)`**: abre un `showDialog` usando el contexto de `navigatorKey`. Devuelve `null` si la app aún no tiene navegador. Sustituye a `Get.dialog`.
+
+### `core/theme/app_theme.dart`
+
+Diseño visual de la app.
+
+- **`AppColors`**: paleta de la referencia visual (naranja `naranja`, carbón `carbon`, crema `cremaClaro`, salvia `salvia`, texto claro) y colores de categoría de riesgo (`bajo`, `moderado`, `elevado`). Incluye `categoria(String)` que devuelve el color según el texto de la categoría.
+- **`AppTheme`**:
+  - `claro()` y `oscuro()`: construyen un `ThemeData` completo (colores, botones, tarjetas, campos de texto). Se basan en `ColorScheme.fromSeed` con el naranja como semilla.
+  - `campo(...)`: devuelve un `InputDecoration` estándar para los formularios (etiqueta, icono, sufijo, mensaje de error).
+- **`Fmt`**: utilidades de fecha en español: `fechaHoy()` (ej. "Miércoles 9 de diciembre"), `fechaLarga(d)` (ej. "9 de diciembre de 2026") y `fechaCorta(d)` (ej. "9 dic").
+
+---
+
+## `lib/data/`
+
+Todo lo que habla con el mundo exterior: servidor, Google y generación de archivos.
+
+### `data/models/registro_model.dart`
+
+Modelos de un chequeo y de sus factores.
+
+- **`RegistroModel`**: un chequeo ya evaluado. Campos principales: `id`, `fecha`, `probabilidad` (0 a 1), `porcentaje` (probabilidad en %), `categoria` (texto), `factores` (lista de `FactorModel`). `fromJson` convierte la respuesta de la API.
+- **`FactorModel`**: un factor que influye en el riesgo. `etiqueta` (nombre legible), `aumenta` (true si sube el riesgo) y `paraConsejos()`, que lo convierte al formato que espera `/v1/advice`. Tiene un mapa estático `nombres` que traduce el nombre técnico de cada variable (`chol`, `trestbps`, etc.) a texto legible.
+- **`ConsejoModel`**: un consejo con `area` y `texto`.
+
+### `data/models/comparacion_model.dart`
+
+- **`ComparacionModel`**: resultado de comparar el último chequeo con el anterior. Contiene `diferenciaPuntos` (puntos porcentuales de cambio), `probAnterior`, `probReciente` y la lista `cambios` (variables que cambiaron, con valor antes y después). Lo usa la sección "Último frente al anterior" de gráficas.
+
+### `data/models/reporte_model.dart`
+
+- **`ReporteModel`**: un enlace para el médico ya creado (`id`, `expiraEn`, `vigente`).
+- **`ReporteCreado`**: respuesta al crear un enlace. Incluye `token`, que **solo se muestra una vez** en el momento de crearlo.
+- **`AccesosReporte`**: cuántas veces abrió el médico el reporte (`vecesAbierto`) y la lista de fechas de acceso (`accesos`).
+
+### `data/services/api_service.dart`
+
+Cliente HTTP único (`ApiService`), basado en **Dio**.
+
+- **Constructor**: crea `Dio` con la URL base tomada de `API_BASE_URL` (o `http://localhost:8000` si no existe) y timeouts de 10 s de conexión y 20 s de respuesta.
+- **Interceptor de petición**: antes de cada llamada pide el `idToken` de Google a `AuthService` y lo agrega como `Authorization: Bearer <token>`.
+- **Interceptor de error**: si la respuesta es **401** (token vencido), pide un token nuevo con `forzar: true` y repite la petición **una sola vez** (marcada con `extra['retry']` para evitar bucles).
+- **Métodos**: `get`, `post` y `delete`. Devuelven directamente el cuerpo de la respuesta (`.data`).
+- **`ApiService.mensaje(e)`** (estático): convierte cualquier error en un texto para el usuario. Si FastAPI manda `detail`, lo muestra; si no hay conexión, dice "No se pudo conectar con el servidor".
+
+### `data/services/auth_service.dart`
+
+Inicio de sesión con Google (`AuthService`). Clase plana, sin estado de UI.
+
+- **`googleSignIn`**: instancia de `GoogleSignIn` con los scopes `email` y `profile`. En Android usa `GOOGLE_SERVER_CLIENT_ID` como `serverClientId`; en web lo toma del `index.html`.
+- **`signIn()`**: abre el selector de cuentas y devuelve la cuenta elegida, o `null` si el usuario cancela.
+- **`idToken({forzar})`**: devuelve el token vigente. Si no hay sesión activa intenta `signInSilently`. Con `forzar` limpia la caché antes de pedir uno nuevo.
+- **`logout()`**: cierra la sesión de Google.
+
+### `data/services/pdf_service.dart`
+
+- **`PdfService.generar(alias, edad, sexo, registros)`**: arma el PDF con el paquete `pdf` (datos del perfil y los chequeos del historial, usando `pw.Text`) y devuelve los bytes. La pantalla de gráficas lo comparte con `Printing.sharePdf`.
+
+### `data/repositories/registro_repository_impl.dart`
+
+Implementación de `RegistroRepository` (`RegistroRepositoryImpl`). **Es el único lugar donde se escriben las rutas de la API.** Cada método llama a `ApiService` y convierte la respuesta a un modelo.
+
+Agrupado por tema:
+
+- **Perfil y cuenta**: `pull` (`/v1/sync/pull`), `me` (`/v1/me`), `borrarCuenta`, `exportar` (`/v1/export`), `crearPerfil` (`/v1/perfiles`).
+- **Consentimientos**: `consentimientos` y `decidirConsentimiento` (`/v1/consentimientos`).
+- **Chequeos**: `evaluar` (`POST /v1/evaluaciones`), `historial` (`GET /v1/historial`).
+- **Consultas**: `crearConsulta`, `guia` y `recomendaciones` de `/v1/perfiles/{id}/...`, y `consejos` (`/v1/advice`).
+- **Gráficas**: `comparar`, `variables`, `riesgo` y `distribucion` (`/v1/graficas/...` y `/v1/historial/comparar`). Aceptan un parámetro opcional `desde` para filtrar por período.
+- **Reportes**: `crearReporte`, `reportes`, `revocarReporte` y `accesosReporte`.
+
+Las funciones auxiliares `_mapa` (convierte a `Map<String, dynamic>`) y las conversiones de `riesgo` toleran respuestas con distintos nombres de campo (`probabilidad`, `riesgo` o `valor`).
+
+---
+
+## `lib/domain/`
+
+### `domain/repositories/registro_repository.dart`
+
+Clase abstracta `RegistroRepository`: el **contrato** con todas las operaciones que necesita la app. Los notifiers dependen de esta interfaz, no de la implementación, lo que permite cambiar la fuente de datos o hacer pruebas con un repositorio falso sin tocar la lógica.
+
+---
+
+## `lib/application/`
+
+Aquí vive el **estado** de la app. Cada pantalla que necesita datos tiene su notifier.
+
+### `application/providers/auth_provider.dart`
+
+- **`authServiceProvider`**: `Provider<AuthService>` que crea una instancia de `AuthService`.
+- **`AuthState`**: estado del inicio de sesión: `cargando` y `error` (texto para mostrar).
+- **`AuthNotifier` / `authProvider`**: método `loginGoogle()`. Pone `cargando` en `true`, llama a `signIn()` y devuelve `true` si el usuario eligió una cuenta. Si el usuario cancela o hay un error, deja el mensaje en `error`. Usa `ref.mounted` antes de cambiar el estado porque el provider es `autoDispose`.
+
+La navegación no ocurre aquí: la pantalla de login decide a dónde ir según el resultado.
+
+### `application/providers/registro_provider.dart`
+
+Providers de infraestructura que el resto de la app consume:
+
+- **`apiServiceProvider`**: crea `ApiService` con el `AuthService` que le da el token.
+- **`registroRepositoryProvider`**: crea `RegistroRepositoryImpl` con el `ApiService`. Es lo que los notifiers leen para hablar con la API.
+
+Si quieres sustituir la API por datos de prueba, basta con sobrescribir este provider en un `ProviderScope` de pruebas.
+
+### `application/notifiers/registro_notifier.dart`
+
+El notifier más importante. Maneja el **perfil activo, el historial y las evaluaciones**, y el flujo de consentimiento. Reemplaza a `SesionController` y `HomeController` de GetX.
+
+- **`PerfilActivo`**: datos del perfil en memoria (`id`, `alias`, `nacimiento`, `sexo`). Calcula `edad` a partir de la fecha de nacimiento y `sexoTexto`. **No se guarda en el teléfono.**
+- **`RegistroState`**: `perfil`, `registros` (ordenados del más reciente al más antiguo), `ultimo` (el chequeo que muestra la pantalla de resultado), `cargando`, y el getter `reciente`.
+- **`RegistroNotifier`**:
+  - `cargarPerfil()`: pide `/v1/sync/pull`. Devuelve `true` si ya hay perfil, `false` si hay que crearlo y `null` si hubo error.
+  - `crearPerfil(nombre, nacimiento, sexo)`: crea el perfil en la API.
+  - `cargarHistorial()`: pide el historial y lo ordena por fecha descendente.
+  - `evaluar(datos)`: manda el chequeo, recarga el historial y deja el nuevo registro como `ultimo`.
+  - `seleccionar(r)`: marca un chequeo del historial como `ultimo` para abrir su resultado.
+  - `cambiarCuenta()` y `cerrarSesion()`: cierran la sesión de Google y limpian el estado. `cambiarCuenta` además abre el selector de cuentas.
+  - `conConsentimiento(accion, tipo)`: **método central de la app**. Ejecuta una llamada; si la API responde 403 muestra el diálogo del tipo indicado (`sincronizacion`, `compartir_reporte` o `gemini`), guarda la decisión y repite la llamada. Cualquier otro error se muestra con `avisar`. Las demás notifiers lo usan para todas sus llamadas.
+- **`registroProvider`**: `NotifierProvider` global (no `autoDispose`), porque el perfil y el historial deben sobrevivir a la navegación.
+
+### `application/notifiers/resultado_notifier.dart`
+
+- **`ResultadoState`**: lista de `consejos` y bandera `cargando`.
+- **`ResultadoNotifier.cargarConsejos(registro)`**: pide consejos a `/v1/advice` a partir de los factores del chequeo. Si falla, deja la lista vacía sin mostrar error, porque los consejos son opcionales.
+- **`resultadoProvider`**: `autoDispose`, se limpia al salir de la pantalla de resultado.
+
+### `application/notifiers/graficas_notifier.dart`
+
+Carga y prepara los datos de la pantalla de gráficas.
+
+- **`GraficasState`**: `periodo` (0 semana, 1 mes, 2 año), `serie` (probabilidades para la línea), `distribucion` (conteo por categoría), `variables` (valores clínicos por variable), `comparacion`, y las banderas `cargando` y `generandoPdf`.
+- **`cargar()`**: calcula la fecha de inicio según el período (`_dias = [7, 30, 365]`) y pide riesgo, distribución y variables clínicas (`chol`, `trestbps`, `thalach`). Si hay al menos dos chequeos, pide la comparación del último con el anterior. La serie se recorta a los **8 últimos** puntos.
+- **`_valoresPorVariable`**: convierte la respuesta `{variable: [{fecha, valor}]}` en `{variable: [valor]}`, descartando los nulos.
+- **`cambiarPeriodo(i)`**: cambia el período y vuelve a cargar.
+- **`descargarPdf()`**: genera el PDF con todos los registros del historial y lo comparte. Si no hay registros, avisa.
+- **`graficasProvider`**: `autoDispose`.
+
+### `application/notifiers/consulta_notifier.dart`
+
+Lógica de "Mi consulta".
+
+- **Listas estáticas `doctores` y `motivos`**: opciones de los combos del formulario. Los nombres de doctores son de ejemplo.
+- **`ConsultaState`**: fecha de la consulta, banderas de guardado y carga, `preguntas` y `avisoGuia` (guía para el médico), `consejos` y `fuenteConsejos` (`gemini` o `reglas`).
+- **`cargarGuia()`**: pide preguntas sugeridas para el médico según el perfil.
+- **`recomendar()`**: pide recomendaciones. Requiere consentimiento de tipo `gemini`; si no hay clave de IA en el servidor, la API usa reglas fijas (lo indica `fuenteConsejos`).
+- **`guardar(profesional, motivo, notas)`**: registra la visita en `/v1/consultas`. Los campos vacíos se envían como `null`.
+- **`consultaProvider`**: `autoDispose`.
+
+### `application/notifiers/reportes_notifier.dart`
+
+Enlaces para el médico.
+
+- **`ReportesState`**: días de vigencia elegidos (`dias`), lista de `reportes`, y banderas `cargando` y `creando`.
+- **`crear()`**: pide un enlace con consentimiento de tipo `compartir_reporte`. El token se copia al portapapeles y se muestra en un diálogo **una sola vez**, porque la API no lo vuelve a entregar.
+- **`revocar(rep)`**: pide confirmación y revoca el enlace.
+- **`verAccesos(rep)`**: muestra cuántas veces abrió el médico el reporte y cuándo.
+- **`reportesProvider`**: `autoDispose`.
+
+### `application/notifiers/cuenta_notifier.dart`
+
+Pantalla "Mi cuenta".
+
+- **`CuentaState`**: fecha de creación de la cuenta, mapa de `consentimientos` (cada uno con su bandera `vigente`), y banderas de carga y exportación.
+- **`vigente(tipo)`**: indica si un permiso está activo.
+- **`cargar()`**: pide datos de la cuenta y consentimientos.
+- **`exportar()`**: pide `/v1/export` y copia el JSON completo al portapapeles.
+- **`borrarCuenta()`**: pide confirmación, borra la cuenta en el servidor y cierra la sesión local. Devuelve `true` si se borró para que la pantalla navegue a login.
+- **`revocar(tipo)`**: desactiva un permiso (guarda una fila nueva con `aceptado: false`) y recarga.
+- **`cuentaProvider`**: `autoDispose`.
+
+---
+
+## `lib/presentation/`
+
+Todo lo que se ve. Las pantallas leen el estado con `ref.watch` y disparan acciones con `ref.read(...notifier)`.
+
+### `presentation/screens/login_page.dart`
+
+`ConsumerWidget`. Muestra la portada (anillos concéntricos con un corazón) y el botón **Continuar con Google**.
+
+- Al tocar el botón llama a `_entrar`, que usa `authProvider.notifier.loginGoogle()`.
+- Si el login funciona, navega a `/cargando` reemplazando toda la pila.
+- Si falla, muestra el error con `avisar`.
+
+### `presentation/screens/cargando_page.dart`
+
+`ConsumerStatefulWidget`. Muestra solo un skeleton mientras decide a dónde ir. Después del primer frame:
+
+1. Si no hay perfil en memoria, pide `cargarPerfil()`:
+   - `null` (error o consentimiento rechazado) → `/login`.
+   - `false` (no hay perfil) → `/perfil`.
+2. Si hay perfil, carga el historial.
+3. Espera un mínimo de 600 ms para que el skeleton no parpadee, y va a `/home`.
+
+### `presentation/screens/perfil_page.dart`
+
+`ConsumerStatefulWidget`. Formulario del primer ingreso: nombre (obligatorio, mínimo 2 letras), fecha de nacimiento (la edad debe estar entre 18 y 100) y sexo. Los errores se validan en `_validar()`. Al guardar llama a `crearPerfil` y navega a `/cargando`.
+
+Los campos (`_nombre`, `_nacimiento`, `_sexo`) viven en el `State` del widget, porque son estado de formulario y no hace falta compartirlos.
+
+### `presentation/screens/home.dart`
+
+`ConsumerWidget`. Pantalla principal con tema oscuro:
+
+- Cabecera con fecha, contador de chequeos y botón de menú (abre el `MenuUsuario` como drawer derecho).
+- Saludo con el alias.
+- Panel salvia con tres tarjetas de resumen (chequeos, último riesgo, categoría) y la lista del historial.
+- Tirar hacia abajo recarga el historial.
+- Tocar un chequeo lo marca como `ultimo` y abre `/resultado`.
+- Barra inferior con Inicio y Gráficas, y botón **+** para un chequeo nuevo.
+
+Las clases auxiliares `_Contenido` y `_TarjetaChequeo` separan el panel y cada fila del historial.
+
+### `presentation/screens/evaluacion_page.dart`
+
+`ConsumerStatefulWidget`. Formulario del **nuevo chequeo**. Edad y sexo vienen del perfil y solo se muestran. Las demás variables:
+
+| Campo | Control | Rango |
 |---|---|---|
-| `sesion_controller.dart` | `perfilId`, `alias`, `nacimiento`, `sexo` (solo en memoria) | Perfil activo. `iniciar()` descarga el perfil (`pull`): devuelve `true` (hay perfil), `false` (hay que crearlo) o `null` (error). `crearPerfil()` lo registra. Calcula `edad` y `sexoTexto`. **`conConsentimiento(accion, tipo)`**: envuelve cualquier llamada; si la API responde **403** muestra el diálogo del consentimiento (`sincronizacion`, `compartir_reporte` o `gemini`), lo registra y reintenta una vez. Es el manejador central de errores. |
-| `login_controller.dart` | `cargando` | `entrarConGoogle()`: inicia sesión y va a `/cargando`. Contiene `correoCtrl`, `passCtrl` y `entrar()` que **no se usan** (resto de un login por correo). |
-| `cargando_controller.dart` | – | Decide a dónde ir: sin perfil en memoria llama a `sesion.iniciar()` → `/login` si hay error, `/perfil` si es primera vez; si todo va bien carga el historial y abre `/home`. Impone un mínimo de 600 ms para que se vea el skeleton. |
-| `perfil_controller.dart` | `nombreCtrl`, `nacimiento`, `sexo`, errores, `cargando` | Formulario de primer uso. Valida nombre, edad entre 18 y 100 años y sexo; guarda con `sesion.crearPerfil()` y vuelve a `/cargando`. |
-| `home_controller.dart` | `registros` (más reciente primero), `ultimo`, `cargando` | `cargar()` baja el historial; `evaluar()` envía un chequeo, recarga y deja el resultado en `ultimo`; `cerrarSesion()` y `cambiarCuenta()` cierran Google y limpian el estado. |
-| `evaluacion_controller.dart` | `presion`, `colesterol`, `frecuencia`, `cp`, `glucosaAlta`, `anginaEjercicio`, `enviando` | Valida rangos (presión 80–250, colesterol 100–600, FC máx. 60–220), arma el JSON de 8 variables (edad y sexo vienen del perfil) y llama a `home.evaluar`. Si sale bien, abre `/resultado`. |
-| `resultado_controller.dart` | `registro` (= `home.ultimo`), `consejos`, `cargando` | Pide consejos a `/v1/advice` según los factores. Son opcionales: si fallan, el resultado se ve igual. |
-| `graficas_controller.dart` | `periodo` (semana/mes/año), `serie`, `distribucion`, `variables`, `comparacion`, `generandoPdf` | Carga riesgo, distribución, variables (`chol`, `trestbps`, `thalach`) y la comparación entre los dos últimos chequeos. Limita la serie a los **8 últimos** puntos. `descargarPdf()` genera el PDF y abre el menú de compartir (`printing`). |
-| `consulta_controller.dart` | `fecha`, `profesional`, `motivo`, `notas`, `preguntas`, `consejos`, `fuenteConsejos` | Registra una consulta médica, carga la guía de preguntas y pide recomendaciones (IA si hay consentimiento `gemini`, reglas fijas si no). |
-| `cuenta_controller.dart` | `creadaEn`, `consentimientos`, `exportando` | Muestra fecha de creación y permisos vigentes; revoca consentimientos; exporta todos los datos en JSON al portapapeles; borra la cuenta (con diálogo de confirmación). |
-| `reportes_controller.dart` | `dias` (7/15/30), `reportes`, `creando` | Crea el enlace para el médico (el token se copia al portapapeles y se muestra **una sola vez**), lista enlaces, los revoca y muestra cuántas veces se abrieron. |
+| Dolor torácico (`cp`) | 4 botones 0–3 | — |
+| Presión en reposo (`trestbps`) | número | 80–250 |
+| Colesterol (`chol`) | número | 100–600 |
+| Frecuencia máxima (`thalach`) | número | 60–220 |
+| Glucosa en ayunas (`fbs`) | interruptor | 0 o 1 |
+| Angina por ejercicio (`exang`) | interruptor | 0 o 1 |
+
+`_entero(...)` valida cada número y avisa si está fuera de rango. `_enviar()` arma el mapa con los nombres que espera la API, llama a `evaluar` y, si funciona, reemplaza la pantalla por `/resultado`.
+
+Las clases `_Campo` (tarjeta con icono, título, descripción y el control) y `_Interruptor` son solo presentación.
+
+### `presentation/screens/resultado_page.dart`
+
+`ConsumerStatefulWidget`. Muestra el resultado de `registroProvider.ultimo`:
+
+- Anillo con la probabilidad (`GraficaRueda`) y chip de categoría.
+- Sección **Qué influyó más** con los factores (flecha y etiqueta "AUMENTA" o "DISMINUYE").
+- Sección **Consejos**, que carga `resultadoProvider`. Muestra un skeleton mientras espera.
+- Botón **Volver al inicio**, que regresa con `popUntil` a `/home`.
+
+Al abrir la pantalla pide los consejos en `addPostFrameCallback`, para no cambiar estado durante la construcción.
+
+### `presentation/screens/graficas_page.dart`
+
+`ConsumerStatefulWidget`. Pantalla de gráficas con tema oscuro:
+
+- Pestañas **Semana / Mes / Año** que llaman a `cambiarPeriodo`.
+- **Último riesgo**: anillo con la probabilidad más reciente.
+- **Evolución de mi riesgo**: línea con hasta 8 puntos (`GraficaLineal`). Pide al menos dos chequeos.
+- **Distribución por categoría**: chips con el conteo por categoría.
+- **Último frente al anterior**: diferencia en puntos y variables que cambiaron. Solo aparece si hay comparación.
+- **Mis valores clínicos**: último valor y número de registros de cada variable.
+- **Reporte en PDF**: botón que llama a `descargarPdf`.
+
+Cada tarjeta tiene un botón **i** que abre una hoja inferior (`showModalBottomSheet`) con la explicación de cómo se calcula. Esos textos están en el propio código, junto a cada tarjeta.
+
+### `presentation/screens/consulta_page.dart`
+
+`ConsumerStatefulWidget`. Tres tarjetas:
+
+1. **Registrar consulta**: fecha, profesional y motivo (combos con `CampoCombo`), y notas. Los `TextEditingController` viven aquí y se liberan en `dispose`. Al guardar con éxito limpia los campos.
+2. **Preguntas para tu médico**: lista generada desde la guía de la API.
+3. **Recomendaciones**: botón que pide consejos (con IA si hay consentimiento, o reglas fijas). Muestra de qué fuente vienen.
+
+### `presentation/screens/reportes_page.dart`
+
+`ConsumerStatefulWidget`. Pantalla "Para mi médico":
+
+- Chips para elegir 7, 15 o 30 días de vigencia.
+- Botón **Crear enlace**.
+- Lista de enlaces con estado (activo o vencido), fecha de vencimiento y botones **Ver accesos** y **Revocar**.
+
+`_TarjetaReporte` recibe los callbacks ya preparados, así no conoce el notifier.
+
+### `presentation/screens/cuenta_page.dart`
+
+`ConsumerStatefulWidget`. Cuatro tarjetas:
+
+1. **Cuenta**: fecha de creación.
+2. **Permisos**: lista de los tres consentimientos, cada uno con **Revocar** si está activo.
+3. **Mis datos**: exportar a JSON.
+4. **Eliminar cuenta**: botón rojo. Tras confirmar, navega a login.
+
+### `presentation/screens/perfil_page.dart` y `presentation/widgets/menu_usuario.dart`
+
+El menú lateral (`MenuUsuario`) muestra la foto, nombre y correo de la cuenta de Google, y la edad, fecha de nacimiento y sexo del perfil. Desde aquí se va a consulta, reportes y cuenta, y se puede **cambiar de cuenta** o **cerrar sesión**.
+
+Antes de cerrar el menú, el código guarda el `Navigator` y el notifier en variables. Esto evita usar `ref` después de que el widget se destruye, que es uno de los errores típicos al migrar de GetX.
+
+### `presentation/widgets/`
+
+Componentes reutilizables, sin lógica de negocio:
+
+| Archivo | Componente | Uso |
+|---|---|---|
+| `barra_inferior.dart` | `BarraInferior` | Barra flotante negra con tres botones circulares (Inicio, Nuevo chequeo, Gráficas). El botón activo se resalta en amarillo. |
+| `campo_combo.dart` | `CampoCombo` | Campo de texto con sugerencias de una lista, usado en consulta. |
+| `chip_categoria.dart` | `ChipCategoria`, `colorCategoria()` | Etiqueta con el color de la categoría de riesgo. `colorCategoria` devuelve el color según el texto. |
+| `encabezado.dart` | `Encabezado` | Cabecera de pantalla: botón atrás redondo, título grande, subtítulo y acciones opcionales. |
+| `grafica_rueda.dart` | `GraficaRueda` | Anillo que muestra un porcentaje, dibujado con `CustomPainter` (`_RuedaPainter`). |
+| `grafica_lineal.dart` | `GraficaLineal` | Línea con los puntos de la evolución del riesgo, dibujada con `CustomPainter` (`_LineaPainter`). |
+| `panel_pantalla.dart` | `PanelPantalla`, `TarjetaPanel`, `NotaPanel` | Estructura común de las pantallas de cuenta, reportes y consulta: fondo salvia, título, lista con refresco, tarjetas y notas de aviso. |
+| `skeleton.dart` | `Shimmer`, `SkeletonBox`, `SkeletonFila`, `SkeletonLista`, `SkeletonTarjeta`, `PantallaSkeleton`, `ConSkeleton`, `SkeletonTipo` | Esqueletos de carga con efecto de brillo (`Shimmer`) y bloques reutilizables. `ConSkeleton` muestra el esqueleto del tipo indicado mientras la pantalla carga. |
+| `tarjeta_dato.dart` | `TarjetaDato` | Tarjeta pequeña con icono, valor y etiqueta, usada en el resumen de inicio. |
 
 ---
 
-## 8. `lib/presentation/` (lo que ve el usuario)
+## Cómo agregar una pantalla nueva
 
-### `theme/app_theme.dart`
-- **`AppColors`**: paleta (naranja `#EE6B3C`, carbón, crema, salvia) y colores de riesgo (bajo verde, moderado ámbar, elevado rojo); `categoria(String)` devuelve el color de una categoría.
-- **`Fmt`**: formato de fechas en español (`fechaCorta`, `fechaLarga`, `fechaHoy`, `mesCorto`).
-- **`AppTheme`**: `claro()` y `oscuro()` (Material 3, tipografía Bricolage Grotesque vía `google_fonts`, botón con esquinas de 16 px) y `campo()`, la decoración común de los campos de texto.
-
-### Pantallas
-
-| Archivo | Pantalla |
-|---|---|
-| `login_page.dart` | Portada con anillos, titular y botón "Continuar con Google". |
-| `cargando_page.dart` | Solo muestra `PantallaSkeleton` mientras el controller decide el destino. |
-| `perfil_page.dart` | Formulario de primer uso: nombre, fecha de nacimiento y sexo (dos opciones). |
-| `home.dart` | Inicio (tema oscuro): saludo, tres tarjetas resumen (chequeos, último riesgo, categoría), historial, menú lateral, botón "+" y barra con Inicio/Gráficas. Contiene `_TarjetaChequeo`. |
-| `evaluacion_page.dart` | Chequeo: selector de dolor torácico (0–3), tres campos numéricos y dos interruptores. Contiene `_Campo` y `_Interruptor`. |
-| `resultado_page.dart` | Anillo con el porcentaje, categoría, factores que influyeron (`_FilaFactor`) y consejos. |
-| `graficas_page.dart` | Pestañas semana/mes/año; tarjetas de último riesgo, evolución, distribución, comparación con el chequeo anterior, valores clínicos y botón de PDF. Cada tarjeta tiene un botón "i" que abre una hoja explicando el cálculo. |
-| `consulta_page.dart` | Registro de consulta, preguntas para el médico y recomendaciones. |
-| `cuenta_page.dart` | Datos de cuenta, permisos (revocar), exportar datos y eliminar cuenta. |
-| `reportes_page.dart` | Vigencia del enlace (7/15/30 días), crear enlace y lista con "Ver accesos" y "Revocar". |
-
-### `widgets/` (reutilizables)
-
-| Archivo | Qué es |
-|---|---|
-| `encabezado.dart` | Cabecera con flecha atrás, título grande y subtítulo. |
-| `panel_pantalla.dart` | Estructura común de pantallas oscuras con panel salvia redondeado (`PanelPantalla`), más `TarjetaPanel` y `NotaPanel`. La usan Cuenta, Reportes y Consulta. |
-| `menu_usuario.dart` | Menú lateral (Drawer): datos del usuario, accesos a consulta/reportes/cuenta, cambiar cuenta y cerrar sesión. |
-| `skeleton.dart` | Efecto shimmer, cajas y filas de carga, `PantallaSkeleton` (pantalla completa por tipo) y `ConSkeleton` (lo muestra un instante al abrir una pantalla). |
-| `grafica_rueda.dart` | Anillo de porcentaje dibujado con `CustomPaint`. |
-| `grafica_lineal.dart` | Gráfica de línea de evolución dibujada con `CustomPaint`. |
-| `tarjeta_dato.dart` | Tarjeta pequeña con icono, valor y etiqueta. |
-| `chip_categoria.dart` | Etiqueta en píldora con el color de la categoría de riesgo; expone `colorCategoria()`. |
-
-### `lib/assets/`
-Contiene `images/example.jpg` (283 KB) y `docs/` (vacía). Ningún archivo del código los usa y `pubspec.yaml` no los declara.
-
----
-
-## 9. Flujos clave
-
-**Arranque y sesión**
-`/login` → Google → `/cargando` → `sesion.iniciar()`:
-- error de red o consentimiento rechazado → `/login`
-- sin perfil → `/perfil` → guardar → `/cargando`
-- con perfil → `home.cargar()` → `/home`
-
-**Consentimiento (403)**
-Cualquier llamada pasa por `conConsentimiento`. La API responde 403 si falta un permiso → diálogo → se registra con `POST /v1/consentimientos` → se repite la llamada una vez.
-
-**Chequeo**
-`/evaluacion` → validar rangos → `home.evaluar()` → `POST /v1/evaluaciones` → recarga historial → `/resultado` → `POST /v1/advice` para los consejos.
-
-**Reporte para el médico**
-`/reportes` → crear (pide consentimiento `compartir_reporte`) → token copiado al portapapeles y mostrado una vez → el médico lo abre → se puede ver cuántas veces y revocar.
-
----
-
-## 10. Dependencias (`pubspec.yaml`) y su uso real
-
-| Paquete | Uso en `lib/` |
-|---|---|
-| `get` | Estado, DI y navegación (toda la app). |
-| `dio` | `api_service.dart`, `sesion_controller.dart`. |
-| `flutter_dotenv` | `main.dart`, `api_service.dart`, `auth_service.dart`. |
-| `google_sign_in` (6.3.0) | `auth_service.dart`. |
-| `google_fonts` | `app_theme.dart`. |
-| `pdf` | `pdf_service.dart`. |
-| `printing` | `graficas_controller.dart` (`Printing.sharePdf`). |
-| `fl_chart` | **Sin uso** (las gráficas son `CustomPaint`). |
-| `get_storage` | **Sin uso.** |
-| `flutter_secure_storage` | **Sin uso.** |
-| `share_plus` | **Sin uso.** |
-
----
-
-## 11. Hallazgos para la revisión a fondo
-
-Ordenados por importancia.
-
-**Seguridad y configuración**
-1. **`.env` empaquetado en la app.** Está en `flutter: assets:` y cualquiera puede extraerlo del APK. Hoy solo contiene la URL de la API y un client ID (no son secretos), pero **nunca debe llevar claves privadas**.
-2. **Firma release con la clave debug** (`android/app/build.gradle.kts`) y `applicationId` de ejemplo (`com.example.…`). Hay que cambiarlos antes de publicar.
-3. **`usesCleartextTraffic="true"` y URL por defecto `http://10.0.2.2:8000`.** Sirve para desarrollo; en producción debe ser HTTPS.
-4. **Falta `.env.example`.** `.gitignore` y el README lo mencionan, pero no está en el zip.
-5. **Un 403 siempre se interpreta como "falta consentimiento"** (`conConsentimiento`). Si la API devolviera 403 por otro motivo, se mostraría un diálogo engañoso.
-
-**Arquitectura y calidad**
-6. **La capa `application` toca la interfaz**: los controllers llaman a `Get.snackbar` (17 veces), `Get.dialog` y `showDatePicker`, y reciben `BuildContext`. Dificulta las pruebas y la migración a Riverpod.
-7. **No hay `domain/` ni pruebas** (no existe `test/`).
-8. **Código muerto**: `correoCtrl`, `passCtrl` y `entrar()` en `login_controller.dart`; las cuatro dependencias sin uso; `lib/assets/images/example.jpg`.
-9. **Lógica duplicada**: el cálculo de edad está en `SesionController.edad` y en `PerfilController._edad`; el formato `yyyy-MM-dd` y `dd/MM/yyyy` se repite en varios controllers. Candidatos a `Fmt`.
-10. **Un solo perfil**: `iniciar()` toma `lista.first`; si la API devolviera varios perfiles, se ignora el resto.
-11. **`ResultadoPage` lee `controller.registro.value` fuera de un `Obx`**, así que no reacciona a cambios (hoy funciona porque el valor se fija antes de navegar).
-12. **Esperas artificiales**: 600 ms en `CargandoController` y 450 ms en `ConSkeleton`.
-13. **Los modelos ocultan errores de formato**: si una fecha no se puede leer, `fromJson` usa `DateTime.now()` sin avisar.
-
-**Mantenimiento**
-14. **`withOpacity` obsoleto** (47 usos); la forma actual es `withValues(alpha: …)`.
-15. **`google_sign_in` 6.3.0**: existe la 7.x con API distinta; actualizar implica reescribir `auth_service.dart`.
-16. **`app_theme.dart` importa `material.dart` dos veces** (con y sin alias). Es inofensivo.
-17. **El `README.md` está desactualizado** (ver el aviso al inicio).
-18. **El zip incluye `build/` (~1 GB), `.dart_tool/` y `.git/`.** Para futuras revisiones basta con `lib/`, `pubspec.yaml`, `.env` sin valores y `README.md`.
-
----
-
-## 12. Referencia para la migración GetX → Riverpod
-
-| GetX (actual) | Riverpod (equivalente) |
-|---|---|
-| `GetxService` (`AuthService`, `ApiService`, `RegistroRepository`) | `Provider` simples en `providers/` |
-| `SesionController` (estado de sesión + `conConsentimiento`) | `NotifierProvider` de sesión; `conConsentimiento` como método que recibe un callback para mostrar el diálogo |
-| `HomeController` (`registros`, `ultimo`) | `AsyncNotifierProvider` para el historial + `StateProvider` para el resultado seleccionado |
-| Controllers de formulario (`perfil`, `evaluacion`, `consulta`) | `Notifier` con estado inmutable; los `TextEditingController` se quedan en el widget |
-| `Rx`/`Obx` | `ref.watch` en un `ConsumerWidget` |
-| `Get.find` | `ref.read` / `ref.watch` |
-| `Get.snackbar`, `Get.dialog` | `ScaffoldMessenger` y `showDialog` desde la pantalla, o un `Provider` de mensajes |
-| `Get.toNamed`, `Get.offAllNamed` | `Navigator` o `go_router` |
-| `InitialBinding`, `GetPage` | `ProviderScope` en `main.dart` y tabla de rutas |
-
-Los archivos de `models/`, `data/services/pdf_service.dart` y casi todo `registro_repository.dart` no dependen de la interfaz y pasan sin cambios, salvo que dejan de ser `GetxService`.
+1. **Ruta**: agrega la constante en `core/router/app_routes.dart` y su entrada en `_paginas` dentro de `app_router.dart`.
+2. **Llamadas a la API**: si necesita un endpoint nuevo, agrégalo a `RegistroRepository` (contrato) y a `RegistroRepositoryImpl`.
+3. **Estado**: crea un notifier en `application/notifiers/`, con su `State` y su `NotifierProvider.autoDispose`. Para las llamadas usa `registroProvider.notifier.conConsentimiento(...)` si requiere permiso.
+4. **Pantalla**: en `presentation/screens/` usa `ConsumerWidget` o `ConsumerStatefulWidget`. Lee el estado con `ref.watch` y dispara acciones con `ref.read`.
+5. **Navegación**: usa `Navigator.of(context).pushNamed(Routes.nueva)`. Para avisos o diálogos desde un notifier usa `avisar` y `mostrarDialogo`.
