@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
+import '../../core/theme/app_theme.dart';
 
 /// Dato resumido: icono en círculo negro, valor grande y etiqueta.
 class TarjetaDato extends StatelessWidget {
@@ -39,8 +39,9 @@ class TarjetaDato extends StatelessWidget {
         const SizedBox(height: 2),
         Text(etiqueta,
             style: TextStyle(
-                fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.negro.withOpacity(0.6))),
+                fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.negro.withValues(alpha: 0.6))),
       ]),
     );
   }
 }
+

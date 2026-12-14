@@ -1,6 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
+import '../../core/theme/app_theme.dart';
 
 class GraficaLineal extends StatelessWidget {
   final List<double> datos; // 0..1
@@ -27,7 +27,7 @@ class _LineaPainter extends CustomPainter {
     const margen = 36.0;
     final w = size.width - margen - 16;
     final h = size.height - 30;
-    final grid = Paint()..color = AppColors.negro.withOpacity(0.10);
+    final grid = Paint()..color = AppColors.negro.withValues(alpha: 0.10);
     final linea = Paint()
       ..color = AppColors.negro
       ..strokeWidth = 3
@@ -43,7 +43,7 @@ class _LineaPainter extends CustomPainter {
               style: TextStyle(
                   fontSize: 10,
                   fontWeight: negrita ? FontWeight.w800 : FontWeight.normal,
-                  color: color ?? AppColors.negro.withOpacity(0.55))),
+                  color: color ?? AppColors.negro.withValues(alpha: 0.55))),
           textDirection: TextDirection.ltr)
         ..layout();
       tp.paint(canvas, o);
@@ -80,3 +80,4 @@ class _LineaPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _LineaPainter old) => true;
 }
+

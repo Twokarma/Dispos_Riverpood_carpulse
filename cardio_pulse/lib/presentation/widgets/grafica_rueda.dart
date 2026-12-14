@@ -1,6 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
+import '../../core/theme/app_theme.dart';
 
 /// Anillo de riesgo: arco amarillo sobre un fondo rayado, como la tarjeta
 /// "Memory status" del diseño. Con [conFondo] se dibuja dentro de su propia
@@ -31,7 +31,7 @@ class GraficaRueda extends StatelessWidget {
                     fontSize: 38, fontWeight: FontWeight.w800, color: Colors.white)),
             Text('de riesgo',
                 style: TextStyle(
-                    fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white.withOpacity(0.6))),
+                    fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white.withValues(alpha: 0.6))),
           ]),
         ),
       ),
@@ -60,7 +60,7 @@ class _RuedaPainter extends CustomPainter {
 
     // Fondo rayado (marcas radiales).
     final marca = Paint()
-      ..color = Colors.white.withOpacity(0.85)
+      ..color = Colors.white.withValues(alpha: 0.85)
       ..strokeWidth = 3
       ..strokeCap = StrokeCap.butt;
     for (var i = 0; i < marcas; i++) {
@@ -85,3 +85,4 @@ class _RuedaPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _RuedaPainter old) => old.p != p;
 }
+

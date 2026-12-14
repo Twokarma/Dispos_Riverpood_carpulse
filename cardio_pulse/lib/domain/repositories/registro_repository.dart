@@ -38,3 +38,4 @@ abstract class RegistroRepository {
   Future<void> revocarReporte(String reporteId);
   Future<AccesosReporte> accesosReporte(String reporteId);
 }
+

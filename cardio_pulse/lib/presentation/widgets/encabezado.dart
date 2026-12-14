@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
-import '../theme/app_theme.dart';
+import '../../core/theme/app_theme.dart';
 
 /// Cabecera de pantalla: botón atrás redondo, título grande y subtítulo.
 class Encabezado extends StatelessWidget {
@@ -30,7 +29,7 @@ class Encabezado extends StatelessWidget {
               shape: const CircleBorder(),
               child: InkWell(
                 customBorder: const CircleBorder(),
-                onTap: () => Get.back(),
+                onTap: () => Navigator.of(context).maybePop(),
                 child: SizedBox(
                   width: 44,
                   height: 44,
@@ -48,9 +47,10 @@ class Encabezado extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(subtitulo!,
-                style: TextStyle(fontSize: 14, color: color.withOpacity(0.7))),
+                style: TextStyle(fontSize: 14, color: color.withValues(alpha: 0.7))),
           ),
       ]),
     );
   }
 }
+

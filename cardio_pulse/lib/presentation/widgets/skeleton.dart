@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
+import '../../core/theme/app_theme.dart';
 
 /// Efecto "shimmer": un brillo que recorre a sus hijos (cajas blancas).
 /// Los colores dependen del tema (oscuro/claro) o se pasan a mano.
@@ -269,3 +269,4 @@ class _ConSkeletonState extends State<ConSkeleton> {
     ]);
   }
 }
+

@@ -1,8 +1,7 @@
+import 'package:app_cardibascular/core/router/app_routes.dart' show Routes;
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
-import '../../core/constants/app_routes.dart';
-//import '../../application/routes/app_routes.dart';
-import '../theme/app_theme.dart';
+import '../../core/router/app_routes.dart';
+import '../../core/theme/app_theme.dart';
 
 /// Barra inferior flotante en forma de píldora negra con botones circulares.
 /// El botón activo se muestra en amarillo.
@@ -29,7 +28,7 @@ class BarraInferior extends StatelessWidget {
               etiqueta: 'Inicio',
               activo: actual == 0,
               onTap: () {
-                if (actual != 0) Get.until((r) => r.settings.name == Routes.home);
+                if (actual != 0) Navigator.of(context).popUntil(ModalRoute.withName(Routes.home));
               },
             ),
             _Boton(
@@ -37,14 +36,14 @@ class BarraInferior extends StatelessWidget {
               etiqueta: 'Nuevo chequeo',
               activo: false,
               destacado: true,
-              onTap: () => Get.toNamed(Routes.evaluacion),
+              onTap: () => Navigator.of(context).pushNamed(Routes.evaluacion),
             ),
             _Boton(
               icono: Icons.show_chart_rounded,
               etiqueta: 'Gráficas',
               activo: actual == 1,
               onTap: () {
-                if (actual != 1) Get.toNamed(Routes.graficas);
+                if (actual != 1) Navigator.of(context).pushNamed(Routes.graficas);
               },
             ),
           ]),
@@ -94,3 +93,5 @@ class _Boton extends StatelessWidget {
     );
   }
 }
+
+

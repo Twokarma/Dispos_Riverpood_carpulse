@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
+import '../../core/theme/app_theme.dart';
 
 Color colorCategoria(String c) => AppColors.categoria(c);
 
@@ -14,7 +14,7 @@ class ChipCategoria extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       decoration: BoxDecoration(
-        color: c.withOpacity(0.16),
+        color: c.withValues(alpha: 0.16),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: c),
       ),
@@ -23,3 +23,4 @@ class ChipCategoria extends StatelessWidget {
     );
   }
 }
+

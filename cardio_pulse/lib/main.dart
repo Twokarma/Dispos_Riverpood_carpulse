@@ -2,11 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:get/get.dart';
-import 'application/providers/initial_binding.dart';
-import 'core/utils/app_pages.dart';
-import 'core/constants/app_routes.dart';
-import 'core/constants/app_theme.dart';
+import 'core/router/app_router.dart';
+import 'core/router/app_routes.dart';
+import 'core/theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -14,22 +12,23 @@ Future<void> main() async {
   // Iconos oscuros por defecto; las pantallas oscuras lo cambian por su cuenta.
   SystemChrome.setSystemUIOverlayStyle(
       SystemUiOverlayStyle.dark.copyWith(statusBarColor: Colors.transparent));
-  runApp(const ProviderScope(child: MyApp()));
+  runApp(const ProviderScope(child: CardioPulseApp()));
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class CardioPulseApp extends StatelessWidget {
+  const CardioPulseApp({super.key});
+
   @override
   Widget build(BuildContext context) {
-    return GetMaterialApp(
+    return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'CardioPulse',
       theme: AppTheme.claro(),
-      defaultTransition: Transition.fadeIn,
-      transitionDuration: const Duration(milliseconds: 350),
-      initialBinding: InitialBinding(),
+      navigatorKey: navigatorKey,
+      scaffoldMessengerKey: scaffoldMessengerKey,
       initialRoute: Routes.login,
-      getPages: AppPages.pages,
+      onGenerateRoute: generarRuta,
     );
   }
 }
+

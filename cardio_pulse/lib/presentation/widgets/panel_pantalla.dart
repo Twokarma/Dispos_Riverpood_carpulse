@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../theme/app_theme.dart';
+import '../../core/theme/app_theme.dart';
 import 'encabezado.dart';
 
 /// Pantalla negra con encabezado y un panel amarillo redondeado que contiene la lista.
@@ -118,5 +118,6 @@ class NotaPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Text(texto,
-      style: TextStyle(fontSize: 12, height: 1.4, color: AppColors.negro.withOpacity(0.65)));
+      style: TextStyle(fontSize: 12, height: 1.4, color: AppColors.negro.withValues(alpha: 0.65)));
 }
+

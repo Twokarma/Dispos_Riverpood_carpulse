@@ -1,53 +1,49 @@
+import 'package:app_cardibascular/application/notifiers/registro_notifier.dart';
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
-import '../../application/controllers/home_controller.dart';
-import '../../application/controllers/sesion_controller.dart';
-//import '../../application/routes/app_routes.dart';
-//import '../../data/services/auth_service.dart';
-
-import '../../core/constants/app_routes.dart';
-import '../../data/datasources/auth_service.dart';
-import '../theme/app_theme.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../application/providers/auth_provider.dart';
+import '../../core/router/app_routes.dart';
+import '../../core/theme/app_theme.dart';
 
 /// Menú lateral con la información del usuario y la opción de cambiar de cuenta.
-class MenuUsuario extends StatelessWidget {
+class MenuUsuario extends ConsumerWidget {
   const MenuUsuario({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final sesion = Get.find<SesionController>();
-    final auth = Get.find<AuthService>();
-    final home = Get.find<HomeController>();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final perfil = ref.watch(registroProvider).perfil;
+    final cuenta = ref.read(authServiceProvider).googleSignIn.currentUser;
+    final nombre = (perfil == null || perfil.alias.isEmpty) ? 'Usuario' : perfil.alias;
+    final edad = perfil?.edad;
+    final nac = perfil?.nacimiento;
+    final sexoTxt = perfil?.sexoTexto ?? '';
+    final foto = cuenta?.photoUrl;
 
     return Theme(
       data: AppTheme.oscuro(),
       child: Drawer(
-      backgroundColor: AppColors.negro,
-      shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.horizontal(left: Radius.circular(28))),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              const Expanded(
-                child: Text('Tu perfil',
-                    style: TextStyle(
-                        fontSize: 28, fontWeight: FontWeight.w800, color: AppColors.textoClaro)),
-              ),
-              IconButton(
-                icon: const Icon(Icons.close, color: AppColors.textoClaro),
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-            ]),
-            Text('Tu información y tu cuenta:',
-                style: TextStyle(color: AppColors.textoClaro.withOpacity(0.7))),
-            const SizedBox(height: 24),
-            Obx(() {
-              final u = auth.usuario.value;
-              final nombre = sesion.alias.value.isEmpty ? 'Usuario' : sesion.alias.value;
-              final foto = u?.photoUrl;
-              return Row(children: [
+        backgroundColor: AppColors.negro,
+        shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.horizontal(left: Radius.circular(28))),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                const Expanded(
+                  child: Text('Tu perfil',
+                      style: TextStyle(
+                          fontSize: 28, fontWeight: FontWeight.w800, color: AppColors.textoClaro)),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close, color: AppColors.textoClaro),
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ]),
+              Text('Tu información y tu cuenta:',
+                  style: TextStyle(color: AppColors.textoClaro.withValues(alpha: 0.7))),
+              const SizedBox(height: 24),
+              Row(children: [
                 CircleAvatar(
                   radius: 28,
                   backgroundColor: AppColors.amarillo,
@@ -65,26 +61,20 @@ class MenuUsuario extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textoClaro)),
-                    if (u != null)
-                      Text(u.email,
+                            fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.textoClaro)),
+                    if (cuenta != null)
+                      Text(cuenta.email,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                              fontSize: 13, color: AppColors.textoClaro.withOpacity(0.65))),
+                              fontSize: 13, color: AppColors.textoClaro.withValues(alpha: 0.65))),
                   ]),
                 ),
-              ]);
-            }),
-            const SizedBox(height: 20),
-            Expanded(
-              child: SingleChildScrollView(
-                child: Obx(() {
-                  final nac = sesion.nacimiento.value;
-                  final edad = sesion.edad;
-                  return Column(children: [
+              ]),
+              const SizedBox(height: 20),
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Column(children: [
                     _Fila(
                         icono: Icons.cake_outlined,
                         titulo: 'Edad',
@@ -96,7 +86,7 @@ class MenuUsuario extends StatelessWidget {
                     _Fila(
                         icono: Icons.person_outline,
                         titulo: 'Sexo',
-                        valor: sesion.sexoTexto.isEmpty ? '—' : sesion.sexoTexto),
+                        valor: sexoTxt.isEmpty ? '—' : sexoTxt),
                     const SizedBox(height: 10),
                     _Acceso(
                       icono: Icons.event_available_outlined,
@@ -113,49 +103,58 @@ class MenuUsuario extends StatelessWidget {
                       titulo: 'Mi cuenta y mis datos',
                       onTap: () => _ir(context, Routes.cuenta),
                     ),
-                  ]);
-                }),
-              ),
-            ),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.of(context).pop();
-                  home.cambiarCuenta();
-                },
-                icon: const Icon(Icons.switch_account),
-                label: const Text('Cambiar cuenta de Google'),
-              ),
-            ),
-            const SizedBox(height: 10),
-            SizedBox(
-              width: double.infinity,
-              height: 52,
-              child: OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.textoClaro,
-                  side: BorderSide(color: AppColors.textoClaro.withOpacity(0.4)),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  ]),
                 ),
-                onPressed: () {
-                  Navigator.of(context).pop();
-                  home.cerrarSesion();
-                },
-                child: const Text('Cerrar sesión'),
               ),
-            ),
-          ]),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: () async {
+                    // Capturamos todo antes de cerrar el menú: al cerrarlo, ref ya no sirve.
+                    final nav = Navigator.of(context);
+                    final notifier = ref.read(registroProvider.notifier);
+                    nav.pop();
+                    final ok = await notifier.cambiarCuenta();
+                    nav.pushNamedAndRemoveUntil(
+                        ok ? Routes.cargando : Routes.login, (_) => false);
+                  },
+                  icon: const Icon(Icons.switch_account),
+                  label: const Text('Cambiar cuenta de Google'),
+                ),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.textoClaro,
+                    side: BorderSide(color: AppColors.textoClaro.withValues(alpha: 0.4)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  ),
+                  onPressed: () async {
+                    final nav = Navigator.of(context);
+                    final notifier = ref.read(registroProvider.notifier);
+                    nav.pop();
+                    await notifier.cerrarSesion();
+                    nav.pushNamedAndRemoveUntil(Routes.login, (_) => false);
+                  },
+                  child: const Text('Cerrar sesión'),
+                ),
+              ),
+            ]),
+          ),
         ),
       ),
-    ));
+    );
   }
-}
 
-/// Cierra el menú y abre la pantalla indicada.
-void _ir(BuildContext context, String ruta) {
-  Navigator.of(context).pop();
-  Get.toNamed(ruta);
+  /// Cierra el menú y abre la pantalla indicada.
+  void _ir(BuildContext context, String ruta) {
+    final nav = Navigator.of(context);
+    nav.pop();
+    nav.pushNamed(ruta);
+  }
 }
 
 class _Acceso extends StatelessWidget {
@@ -172,7 +171,7 @@ class _Acceso extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 14),
         decoration: BoxDecoration(
             border: Border(
-                bottom: BorderSide(color: AppColors.textoClaro.withOpacity(0.12)))),
+                bottom: BorderSide(color: AppColors.textoClaro.withValues(alpha: 0.12)))),
         child: Row(children: [
           Icon(icono, color: AppColors.amarillo, size: 22),
           const SizedBox(width: 14),
@@ -181,7 +180,7 @@ class _Acceso extends StatelessWidget {
                 style: const TextStyle(
                     fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.textoClaro)),
           ),
-          Icon(Icons.chevron_right, color: AppColors.textoClaro.withOpacity(0.6)),
+          Icon(Icons.chevron_right, color: AppColors.textoClaro.withValues(alpha: 0.6)),
         ]),
       ),
     );
@@ -200,14 +199,14 @@ class _Fila extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 14),
       decoration: BoxDecoration(
           border: Border(
-              bottom: BorderSide(color: AppColors.textoClaro.withOpacity(0.12)))),
+              bottom: BorderSide(color: AppColors.textoClaro.withValues(alpha: 0.12)))),
       child: Row(children: [
         Icon(icono, color: AppColors.amarillo, size: 22),
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(titulo,
-                style: TextStyle(fontSize: 12, color: AppColors.textoClaro.withOpacity(0.6))),
+                style: TextStyle(fontSize: 12, color: AppColors.textoClaro.withValues(alpha: 0.6))),
             const SizedBox(height: 2),
             Text(valor,
                 style: const TextStyle(
@@ -218,3 +217,4 @@ class _Fila extends StatelessWidget {
     );
   }
 }
+
