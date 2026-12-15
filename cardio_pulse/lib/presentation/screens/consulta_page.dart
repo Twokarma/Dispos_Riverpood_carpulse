@@ -5,6 +5,35 @@ import '../../core/theme/app_theme.dart';
 import '../widgets/campo_combo.dart';
 import '../widgets/panel_pantalla.dart';
 
+/// Reglas del formulario de consulta. Públicas para poder probarlas.
+abstract final class ConsultaPageValidacion {
+  // Límites de la API (api/app/schemas/registros.py → ConsultaCreate).
+  static const maxProfesional = 200;
+  static const maxMotivo = 300;
+  static const maxNotas = 2000;
+
+  static final _letra = RegExp(r'\p{L}', unicode: true);
+
+  /// Motivo: obligatorio, con al menos 3 caracteres y alguna letra.
+  static String? motivo(String v) {
+    final t = v.trim();
+    if (t.isEmpty) return 'Indica el motivo de la consulta';
+    if (t.length < 3) return 'Escribe un motivo más descriptivo';
+    if (!_letra.hasMatch(t)) return 'El motivo debe tener texto, no solo números o signos';
+    if (t.length > maxMotivo) return 'Máximo $maxMotivo caracteres';
+    return null;
+  }
+
+  /// Profesional: opcional; si se escribe, debe tener al menos 2 letras.
+  static String? profesional(String v) {
+    final t = v.trim();
+    if (t.isEmpty) return null;
+    if (_letra.allMatches(t).length < 2) return 'Escribe un nombre válido o déjalo vacío';
+    if (t.length > maxProfesional) return 'Máximo $maxProfesional caracteres';
+    return null;
+  }
+}
+
 /// Preparar la consulta: registrar la visita, ver preguntas para el médico y recomendaciones.
 class ConsultaPage extends ConsumerStatefulWidget {
   const ConsultaPage({super.key});
@@ -17,20 +46,48 @@ class _ConsultaPageState extends ConsumerState<ConsultaPage> {
   final _profesional = TextEditingController();
   final _motivo = TextEditingController();
   final _notas = TextEditingController();
+  final _focoMotivo = FocusNode();
+
+  // Los errores se muestran cuando el usuario ya escribió en el campo o intentó
+  // guardar, no apenas se abre la pantalla.
+  bool _motivoTocado = false;
+  bool _profesionalTocado = false;
+  bool _intentoGuardar = false;
+
+  // El listener también se dispara al mover el cursor: solo cuenta si cambió el texto.
+  String _textoMotivo = '';
+  String _textoProfesional = '';
 
   @override
   void initState() {
     super.initState();
+    _motivo.addListener(_alCambiarMotivo);
+    _profesional.addListener(_alCambiarProfesional);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(consultaProvider.notifier).cargarGuia();
     });
   }
 
+  void _alCambiarMotivo() {
+    if (!mounted || _motivo.text == _textoMotivo) return;
+    _textoMotivo = _motivo.text;
+    setState(() => _motivoTocado = true);
+  }
+
+  void _alCambiarProfesional() {
+    if (!mounted || _profesional.text == _textoProfesional) return;
+    _textoProfesional = _profesional.text;
+    setState(() => _profesionalTocado = true);
+  }
+
   @override
   void dispose() {
+    _motivo.removeListener(_alCambiarMotivo);
+    _profesional.removeListener(_alCambiarProfesional);
     _profesional.dispose();
     _motivo.dispose();
     _notas.dispose();
+    _focoMotivo.dispose();
     super.dispose();
   }
 
@@ -47,6 +104,14 @@ class _ConsultaPageState extends ConsumerState<ConsultaPage> {
   }
 
   Future<void> _guardar() async {
+    final errorMotivo = ConsultaPageValidacion.motivo(_motivo.text);
+    final errorProfesional = ConsultaPageValidacion.profesional(_profesional.text);
+    if (errorMotivo != null || errorProfesional != null) {
+      setState(() => _intentoGuardar = true);
+      if (errorMotivo != null) _focoMotivo.requestFocus();
+      return;
+    }
+    FocusScope.of(context).unfocus();
     final ok = await ref.read(consultaProvider.notifier).guardar(
           profesional: _profesional.text,
           motivo: _motivo.text,
@@ -56,6 +121,12 @@ class _ConsultaPageState extends ConsumerState<ConsultaPage> {
       _profesional.clear();
       _motivo.clear();
       _notas.clear();
+      // Formulario limpio: no se muestran errores hasta que se vuelva a escribir.
+      setState(() {
+        _motivoTocado = false;
+        _profesionalTocado = false;
+        _intentoGuardar = false;
+      });
     }
   }
 
@@ -63,6 +134,13 @@ class _ConsultaPageState extends ConsumerState<ConsultaPage> {
   Widget build(BuildContext context) {
     final st = ref.watch(consultaProvider);
     final notifier = ref.read(consultaProvider.notifier);
+    final mostrarMotivo = _motivoTocado || _intentoGuardar;
+    final mostrarProfesional = _profesionalTocado || _intentoGuardar;
+    final errorMotivo = mostrarMotivo ? ConsultaPageValidacion.motivo(_motivo.text) : null;
+    final errorProfesional =
+        mostrarProfesional ? ConsultaPageValidacion.profesional(_profesional.text) : null;
+    final listo = ConsultaPageValidacion.motivo(_motivo.text) == null &&
+        ConsultaPageValidacion.profesional(_profesional.text) == null;
 
     return PanelPantalla(
       titulo: 'Mi consulta',
@@ -83,34 +161,54 @@ class _ConsultaPageState extends ConsumerState<ConsultaPage> {
               ),
               const SizedBox(height: 12),
               CampoCombo(
+                controller: _motivo,
+                focusNode: _focoMotivo,
+                opciones: ConsultaNotifier.motivos,
+                etiqueta: 'Motivo *',
+                icono: Icons.notes,
+                maxCaracteres: ConsultaPageValidacion.maxMotivo,
+                errorText: errorMotivo,
+              ),
+              const SizedBox(height: 10),
+              CampoCombo(
                 controller: _profesional,
                 opciones: ConsultaNotifier.doctores,
                 etiqueta: 'Profesional (opcional)',
                 icono: Icons.person_outline,
-              ),
-              const SizedBox(height: 10),
-              CampoCombo(
-                controller: _motivo,
-                opciones: ConsultaNotifier.motivos,
-                etiqueta: 'Motivo (opcional)',
-                icono: Icons.notes,
-                maxCaracteres: 300,
+                maxCaracteres: ConsultaPageValidacion.maxProfesional,
+                errorText: errorProfesional,
               ),
               const SizedBox(height: 10),
               TextField(
                 controller: _notas,
                 maxLines: 3,
-                maxLength: 2000,
+                maxLength: ConsultaPageValidacion.maxNotas,
                 decoration: AppTheme.campo(label: 'Notas (opcional)', icono: Icons.edit_note),
               ),
               const SizedBox(height: 12),
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
+                  // Se puede tocar aunque falte algo: así se marcan los errores.
+                  // Se ve atenuado hasta que el formulario es válido.
                   onPressed: st.guardando ? null : _guardar,
+                  style: listo
+                      ? null
+                      : ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.carbon.withValues(alpha: 0.25),
+                          foregroundColor: AppColors.carbon.withValues(alpha: 0.7),
+                          elevation: 0,
+                        ),
                   child: Text(st.guardando ? 'Guardando...' : 'Guardar consulta'),
                 ),
               ),
+              if (!listo && !st.guardando)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text('* El motivo es obligatorio.',
+                      style: TextStyle(
+                          fontSize: 12, color: AppColors.carbon.withValues(alpha: 0.6))),
+                ),
             ]),
           ),
         ),

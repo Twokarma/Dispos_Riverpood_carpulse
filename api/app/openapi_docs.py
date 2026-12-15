@@ -110,7 +110,7 @@ ROUTE_DOCS: dict[tuple[str, str], tuple[str, str]] = {
     ),
     ("GET", "/v1/reportes/publico/{token}"): (
         "Ver reporte compartido (médico, sin cuenta)",
-        "Muestra el reporte con la última evaluación, el historial, las consultas y preguntas para el médico. No requiere cuenta: el enlace contiene el token secreto. 404 si expiró o fue revocado. Cada apertura queda registrada.",
+        "Muestra el reporte con la última evaluación, el historial, las consultas y preguntas para el médico. No requiere cuenta: el enlace contiene el token secreto. 404 si expiró o fue revocado. Cada apertura queda registrada. Si el cliente pide `text/html` (un navegador), responde una página legible; si no, JSON.",
     ),
     ("GET", "/v1/reportes/{report_id}/accesos"): (
         "🔒 Ver cuándo se abrió un reporte",

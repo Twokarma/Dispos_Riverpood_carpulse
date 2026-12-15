@@ -4,7 +4,8 @@ Crear, listar y revocar requiere cuenta. Leer un reporte no requiere cuenta:
 el enlace contiene un token secreto y expira.
 """
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -12,6 +13,7 @@ from app.auth.dependencies import current_user
 from app.db import get_session
 from app.models.user import User
 from app.services import consentimientos as consent_service
+from app.services import reporte_html
 from app.services import reportes as reportes_service
 
 router = APIRouter(prefix="/v1/reportes", tags=["reportes"])
@@ -74,9 +76,28 @@ def revoke(
 
 # Qué hace: muestra el reporte al médico a partir del token del enlace. No requiere cuenta.
 # Devuelve: el reporte de solo lectura. Responde 404 si el token no existe, expiró o fue revocado.
-@router.get("/publico/{token}")
-def public_report(token: str, session: Session = Depends(get_session)) -> dict:
+@router.get(
+    "/publico/{token}",
+    response_model=None,
+    responses={200: {"content": {"application/json": {}, "text/html": {}}}},
+)
+def public_report(
+    token: str, request: Request, session: Session = Depends(get_session)
+) -> dict | HTMLResponse:
+    # Un navegador pide text/html: se le entrega la página legible para el médico.
+    # Cualquier otro cliente (la app, los tests, curl) sigue recibiendo JSON.
+    quiere_html = "text/html" in request.headers.get("accept", "")
     report = reportes_service.read_public_report(session, token)
     if report is None:
+        if quiere_html:
+            return HTMLResponse(
+                reporte_html.render_no_disponible(), status_code=404, headers=_CABECERAS_PRIVADAS
+            )
         raise HTTPException(status_code=404, detail="El enlace no existe, expiró o fue revocado.")
+    if quiere_html:
+        return HTMLResponse(reporte_html.render_reporte(report), headers=_CABECERAS_PRIVADAS)
     return report
+
+
+# El token va en la URL: que no quede en cachés ni se filtre a otros sitios por el Referer.
+_CABECERAS_PRIVADAS = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"}

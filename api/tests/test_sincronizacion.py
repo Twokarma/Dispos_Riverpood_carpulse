@@ -239,3 +239,40 @@ def test_borrar_la_cuenta_borra_todos_sus_datos(client, session_factory):
     assert _count(session_factory, Perfil) == 0
     assert _count(session_factory, Evaluacion) == 0
     assert _count(session_factory, ReporteCompartido) == 0
+
+
+# Reporte compartido en el navegador (HTML)
+
+NAVEGADOR = {"Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"}
+
+
+def test_navegador_recibe_pagina_html_del_reporte(client):
+    pid = str(uuid.uuid4())
+    _push(client, "token-ana", perfiles=[_perfil(pid)], evaluaciones=[_evaluacion(str(uuid.uuid4()), pid)])
+    created = _create_report(client, "token-ana", pid)
+
+    public = client.get(f"/v1/reportes/publico/{created['token']}", headers=NAVEGADOR)
+    assert public.status_code == 200
+    assert public.headers["content-type"].startswith("text/html")
+    assert public.headers["cache-control"] == "no-store"
+    assert "Reporte de Ana" in public.text
+    assert "61 %" in public.text
+    assert "elevado" in public.text
+    assert "No es un diagnóstico" in public.text
+
+
+def test_pagina_html_escapa_el_alias(client):
+    pid = str(uuid.uuid4())
+    _push(client, "token-ana", perfiles=[_perfil(pid, alias="<script>alert(1)</script>")])
+    created = _create_report(client, "token-ana", pid)
+
+    public = client.get(f"/v1/reportes/publico/{created['token']}", headers=NAVEGADOR)
+    assert "<script>alert(1)</script>" not in public.text
+    assert "&lt;script&gt;" in public.text
+
+
+def test_navegador_con_enlace_invalido_recibe_pagina_404(client):
+    public = client.get("/v1/reportes/publico/token-que-no-existe", headers=NAVEGADOR)
+    assert public.status_code == 404
+    assert public.headers["content-type"].startswith("text/html")
+    assert "Enlace no disponible" in public.text

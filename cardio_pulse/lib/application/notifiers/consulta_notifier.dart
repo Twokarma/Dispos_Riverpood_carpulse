@@ -123,6 +123,15 @@ class ConsultaNotifier extends Notifier<ConsultaState> {
     final id = ref.read(registroProvider).perfil?.id;
     final f = state.fecha;
     if (id == null) return false;
+    // Defensa extra: la pantalla ya valida, pero nunca se envía sin motivo ni con fecha futura.
+    if (motivo.trim().isEmpty) {
+      avisar('Falta el motivo', 'Indica el motivo de la consulta');
+      return false;
+    }
+    if (f.isAfter(DateTime.now())) {
+      avisar('Fecha inválida', 'La consulta no puede tener una fecha futura');
+      return false;
+    }
     state = state.copyWith(guardando: true);
     final r = await _registro.conConsentimiento(() => _repo.crearConsulta(
           perfilId: id,
@@ -133,7 +142,8 @@ class ConsultaNotifier extends Notifier<ConsultaState> {
         ));
     if (ref.mounted) state = state.copyWith(guardando: false);
     if (r == null) return false;
-    avisar('Consulta guardada', 'Ya aparece en tu historial de consultas');
+    // No hay pantalla de historial de consultas: no prometerla en el mensaje.
+    avisar('Consulta guardada', 'Quedó registrada en tu cuenta y aparece en los reportes para tu médico');
     return true;
   }
 

@@ -23,6 +23,19 @@ class ReporteCreado {
 
   ReporteCreado({required this.id, required this.token, required this.expiraEn});
 
+  /// Enlace que abre el médico en su navegador: {base}/v1/reportes/publico/{token}.
+  String enlace(String base) {
+    final b = base.trim().replaceAll(RegExp(r'/+$'), '');
+    return '$b/v1/reportes/publico/${Uri.encodeComponent(token)}';
+  }
+
+  /// true si [base] apunta a esta misma computadora o al emulador: el enlace
+  /// no se podrá abrir desde el celular o la PC del médico.
+  static bool esBaseLocal(String base) {
+    final host = Uri.tryParse(base.trim())?.host ?? '';
+    return host == 'localhost' || host == '127.0.0.1' || host == '10.0.2.2' || host.isEmpty;
+  }
+
   factory ReporteCreado.fromJson(Map<String, dynamic> j) => ReporteCreado(
         id: '${j['id']}',
         token: '${j['token']}',

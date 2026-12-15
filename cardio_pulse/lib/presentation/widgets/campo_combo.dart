@@ -9,6 +9,8 @@ class CampoCombo extends StatelessWidget {
     required this.etiqueta,
     required this.icono,
     this.maxCaracteres,
+    this.errorText,
+    this.focusNode,
   });
 
   final TextEditingController controller;
@@ -17,14 +19,20 @@ class CampoCombo extends StatelessWidget {
   final IconData icono;
   final int? maxCaracteres;
 
+  /// Mensaje de error bajo el campo (null = sin error).
+  final String? errorText;
+  final FocusNode? focusNode;
+
   @override
   Widget build(BuildContext context) {
     return DropdownMenu<String>(
       controller: controller,
+      focusNode: focusNode,
       expandedInsets: EdgeInsets.zero, // ocupa todo el ancho
       menuHeight: 280,
       label: Text(etiqueta),
       leadingIcon: Icon(icono),
+      errorText: errorText,
       enableFilter: true, // filtra al escribir
       requestFocusOnTap: true, // permite escribir en el celular
       inputDecorationTheme: Theme.of(context).inputDecorationTheme,

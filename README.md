@@ -68,6 +68,7 @@ cp cardio_pulse/.env.example cardio_pulse/.env
 API_BASE_URL=http://127.0.0.1:8000        # navegador / emulador de escritorio
 #API_BASE_URL=http://192.168.0.173:8000   # celular físico: IP de tu PC en la WiFi
 GOOGLE_SERVER_CLIENT_ID=TU_CLIENT_ID_WEB.apps.googleusercontent.com
+#REPORTE_BASE_URL=http://192.168.0.173:8000  # opcional: dirección del enlace para el médico
 ```
 
 Notas importantes:
@@ -75,6 +76,7 @@ Notas importantes:
 - `GOOGLE_SERVER_CLIENT_ID` es el ID del cliente **Web** de Google Cloud, no el de Android.
 - El `.env` de la app va **empaquetado dentro del APK**. Cada vez que lo cambies, debes reconstruir la app (hot restart `R` en web, o `flutter build apk` de nuevo).
 - Para obtener la IP de tu PC en Windows: `ipconfig` y copia la **Dirección IPv4** del adaptador WiFi.
+- `REPORTE_BASE_URL` es la dirección que va dentro del enlace del reporte para el médico. Si falta, se usa `API_BASE_URL`, que con el emulador (`10.0.2.2`) no abre en otro dispositivo. Usa la IP de tu PC (con la API en `--host 0.0.0.0` y el otro dispositivo en la misma WiFi) o la URL pública de la API. Al abrir el enlace en un navegador, la API muestra una página legible; la app y otros clientes siguen recibiendo JSON.
 
 ## 3. Levantar la API
 

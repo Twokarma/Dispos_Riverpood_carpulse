@@ -6,6 +6,29 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 //import '../../core/router/app_routes.dart';
 import '../../core/theme/app_theme.dart';
 
+/// Reglas del formulario de perfil. Públicas para poder probarlas.
+abstract final class PerfilPageValidacion {
+  /// Límite de la API (api/app/schemas/registros.py → PerfilCreate.alias).
+  static const maxNombre = 100;
+
+  static final _caracteres = RegExp(r"^[\p{L}\p{M}' .\-]+$", unicode: true);
+  static final _letra = RegExp(r'\p{L}', unicode: true);
+
+  /// Nombre: obligatorio, hasta 100 caracteres, solo letras, espacios, apóstrofo,
+  /// punto y guion, y al menos 2 letras.
+  static String? nombre(String? v) {
+    final t = normalizar(v ?? '');
+    if (t.isEmpty) return 'Escribe tu nombre';
+    if (t.length > maxNombre) return 'Máximo $maxNombre caracteres';
+    if (!_caracteres.hasMatch(t)) return 'Usa solo letras, espacios, apóstrofo o guion';
+    if (_letra.allMatches(t).length < 2) return 'El nombre debe tener al menos 2 letras';
+    return null;
+  }
+
+  /// Quita espacios al inicio y al final y deja un solo espacio entre palabras.
+  static String normalizar(String v) => v.trim().replaceAll(RegExp(r'\s+'), ' ');
+}
+
 class PerfilPage extends ConsumerStatefulWidget {
   const PerfilPage({super.key});
 
@@ -41,13 +64,29 @@ class _PerfilPageState extends ConsumerState<PerfilPage> {
     return e;
   }
 
+  /// Solo se pueden elegir fechas de personas de 18 a 100 años.
+  static DateTime get _fechaMinima {
+    final h = DateTime.now();
+    return DateTime(h.year - 101, h.month, h.day + 1); // cumple 101 mañana: aún tiene 100
+  }
+
+  static DateTime get _fechaMaxima {
+    final h = DateTime.now();
+    return DateTime(h.year - 18, h.month, h.day); // cumple 18 hoy
+  }
+
   Future<void> _elegirFecha() async {
+    final min = _fechaMinima;
+    final max = _fechaMaxima;
+    var inicial = _nacimiento ?? DateTime(max.year - 12, 1, 1);
+    if (inicial.isBefore(min)) inicial = min;
+    if (inicial.isAfter(max)) inicial = max;
     final f = await showDatePicker(
       context: context,
-      initialDate: _nacimiento ?? DateTime(2000),
-      firstDate: DateTime(1900),
-      lastDate: DateTime.now(),
-      helpText: 'Fecha de nacimiento',
+      initialDate: inicial,
+      firstDate: min,
+      lastDate: max,
+      helpText: 'Fecha de nacimiento (18 a 100 años)',
     );
     if (f != null) {
       setState(() {
@@ -78,7 +117,7 @@ class _PerfilPageState extends ConsumerState<PerfilPage> {
     setState(() => _cargando = true);
     final ok = await ref
         .read(registroProvider.notifier)
-        .crearPerfil(_nombre.text.trim(), _nacimiento!, _sexo!);
+        .crearPerfil(PerfilPageValidacion.normalizar(_nombre.text), _nacimiento!, _sexo!);
     if (!mounted) return;
     setState(() => _cargando = false);
     if (ok) Navigator.of(context).pushNamedAndRemoveUntil(Routes.cargando, (_) => false);
@@ -125,9 +164,13 @@ class _PerfilPageState extends ConsumerState<PerfilPage> {
                         TextFormField(
                           controller: _nombre,
                           textCapitalization: TextCapitalization.words,
-                          decoration: AppTheme.campo(label: 'Nombre', icono: Icons.person_outline),
-                          validator: (v) =>
-                              (v == null || v.trim().length < 2) ? 'Escribe tu nombre' : null,
+                          textInputAction: TextInputAction.done,
+                          // Valida mientras escribe, después de la primera interacción.
+                          autovalidateMode: AutovalidateMode.onUserInteraction,
+                          maxLength: PerfilPageValidacion.maxNombre, // corta también lo pegado
+                          decoration: AppTheme.campo(label: 'Nombre', icono: Icons.person_outline)
+                              .copyWith(counterText: '', errorMaxLines: 2),
+                          validator: PerfilPageValidacion.nombre,
                         ),
                         const SizedBox(height: 18),
                         InkWell(
